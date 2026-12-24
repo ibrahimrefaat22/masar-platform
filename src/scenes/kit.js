@@ -1,0 +1,71 @@
+/** Shared pieces of the 3D scenes. A scene draws into a host element and cleans up when its signal aborts. */
+import * as THREE from 'three';
+
+export { THREE };
+export const CALM = matchMedia('(prefers-reduced-motion: reduce)');
+export const LITE = CALM.matches || (navigator.deviceMemory || 8) <= 2 || (navigator.hardwareConcurrency || 8) <= 3;
+export const lin = (hex) => new THREE.Color(hex);
+
+export function stage(host, { shadow = true, signal }) {
+  const canvas = document.createElement('canvas'); canvas.setAttribute('aria-hidden', 'true');
+  const r = new THREE.WebGLRenderer({ canvas, antialias: !LITE, alpha: true, stencil: true, powerPreference: 'high-performance' });
+  host.prepend(canvas);
+  r.setPixelRatio(Math.min(devicePixelRatio, LITE ? 1 : 1.75));
+  r.shadowMap.enabled = shadow && !LITE; r.shadowMap.type = THREE.PCFShadowMap; r.shadowMap.autoUpdate = false;
+  const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(35, 1, .1, 300);
+  const s = { r, scene, cam, onsize: null, tick: null, draw: null, dirty: true };
+  const size = s.size = () => { const b = canvas.getBoundingClientRect(); if (!b.width || !b.height) return; r.setSize(b.width, b.height, false); cam.aspect = b.width / b.height; s.onsize?.(b.width, b.height); cam.updateProjectionMatrix(); s.dirty = true; };
+  const resized = new ResizeObserver(size); resized.observe(canvas);
+  // watch the frame, not the canvas: a closed circle on the canvas counts as hidden
+  let seen = true; const visible = new IntersectionObserver(([e]) => { seen = e.isIntersecting; }); visible.observe(host);
+  let ratio = r.getPixelRatio(), slow = 0, count = 0, frame = 0, last = performance.now(), elapsed = 0;
+  // real drawing time of one frame, so a busy browser alone does not lower the quality
+  const px = new Uint8Array(4), gl = r.getContext(), cost = () => { const t = performance.now(); r.shadowMap.needsUpdate = true; r.render(scene, cam); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); return performance.now() - t; };
+  r.setAnimationLoop(() => {
+    const now = performance.now(), raw = (now - last) / 1000, dt = Math.min(raw, .05); last = now; elapsed += raw;
+    if (!seen || document.hidden) { slow = count = 0; return; }
+    // weak device: lower the resolution step by step until the scene runs smoothly
+    if (raw < .2) { slow += raw; if (++count === 50) { if (slow / count > .021 && ratio > .9 && cost() > 13) { ratio = Math.max(.85, ratio - .3); r.setPixelRatio(ratio); size(); } slow = count = 0; } }
+    r.shadowMap.needsUpdate = !(frame++ % 2);
+    const moving = s.tick?.(dt, elapsed);
+    if (moving !== false || s.dirty) { if (s.draw) s.draw(); else r.render(scene, cam); s.dirty = false; }
+  });
+  signal.addEventListener('abort', () => {
+    r.setAnimationLoop(null); resized.disconnect(); visible.disconnect();
+    scene.traverse((o) => { o.geometry?.dispose(); [o.material].flat().forEach((m) => { m?.map?.dispose(); m?.dispose(); }); });
+    r.dispose(); r.forceContextLoss(); canvas.remove();
+  }, { once: true });
+  return s;
+}
+
+export function lights(scene, { sky = 0xffffff, ground = 0xdfe6d2, amb = .75, sun = 1.1, pos = [6, 12, 7], area = 14 } = {}) {
+  scene.add(new THREE.HemisphereLight(sky, ground, amb * Math.PI));
+  const d = new THREE.DirectionalLight(0xffffff, sun * Math.PI); d.position.set(...pos); d.castShadow = true;
+  d.shadow.mapSize.set(2048, 2048); d.shadow.radius = 4; d.shadow.bias = -.0006; d.shadow.normalBias = .03;
+  Object.assign(d.shadow.camera, { left: -area, right: area, top: area, bottom: -area, near: .5, far: 60 });
+  scene.add(d, d.target); return d;
+}
+export const softLights = (scene) => { scene.add(new THREE.HemisphereLight(0xffffff, 0xc9d2bd, .72 * Math.PI)); const a = new THREE.DirectionalLight(0xffffff, .62 * Math.PI); a.position.set(-4, 7, 6); scene.add(a); };
+
+export const mat = (c,o={}) => new THREE.MeshStandardMaterial({color:new THREE.Color(c),roughness:.62,metalness:0,...o});
+export function rbox(W,H,D,r=.08,seg=3){
+  r=Math.min(r,W/2-.001,H/2-.001,D/2-.001);
+  // a unit box whose corner cells are pushed onto a sphere, so edges stay clean at any size
+  const n=seg*2+1, g=new THREE.BoxGeometry(1,1,1,n,n,n), p=g.attributes.position, N=g.attributes.normal, v=new THREE.Vector3(), h=.5/n;
+  for(let i=0;i<p.count;i++){ const x=Math.sign(p.getX(i)),y=Math.sign(p.getY(i)),z=Math.sign(p.getZ(i)); v.set(p.getX(i)-x*h,p.getY(i)-y*h,p.getZ(i)-z*h).normalize(); N.setXYZ(i,v.x,v.y,v.z); p.setXYZ(i,x*(W/2-r)+v.x*r,y*(H/2-r)+v.y*r,z*(D/2-r)+v.z*r); }
+  return g;
+}
+export function mesh(g,m,x=0,y=0,z=0,parent){ const o=new THREE.Mesh(g,m); o.position.set(x,y,z); o.castShadow=o.receiveShadow=true; parent?.add(o); return o; }
+export function makeRobot(col){
+  const g=new THREE.Group(), W=mat(col.body), K=mat('#0A0A0A',{roughness:.35}), L=mat(col.accent), body=new THREE.Group(); g.add(body);
+  mesh(rbox(.86,.62,.66,.16),W,0,.62,0,body); mesh(rbox(.4,.2,.06,.05),L,0,.64,.34,body);
+  const head=new THREE.Group(); head.position.y=1.28; body.add(head);
+  mesh(rbox(1.02,.72,.72,.2),W,0,0,0,head); mesh(rbox(.8,.44,.08,.14),K,0,0,.35,head);
+  const eye=new THREE.MeshBasicMaterial({color:new THREE.Color('#C8F55A')});
+  const eyes=[-.18,.18].map(x=>{ const e=new THREE.Mesh(new THREE.SphereGeometry(.075,16,12),eye); e.position.set(x,.01,.39); e.scale.z=.4; head.add(e); return e; });
+  mesh(new THREE.CylinderGeometry(.025,.025,.24,8),K,0,.46,0,head); mesh(new THREE.SphereGeometry(.085,16,12),L,0,.62,0,head);
+  const wheels=[-.44,.44].map(x=>{ const o=mesh(new THREE.CylinderGeometry(.27,.27,.2,28),K,x,.27,0,g); o.rotation.z=Math.PI/2; mesh(new THREE.CylinderGeometry(.11,.11,.22,20),L,0,0,0,o); return o; });
+  const arms=[-1,1].map(s=>{ const a=new THREE.Group(); a.position.set(s*.52,.8,0); mesh(rbox(.16,.46,.2,.07),W,0,-.17,0,a); body.add(a); return a; });
+  return Object.assign(g,{body,head,eyes,wheels,arms});
+}
+export const ease = t => t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2;

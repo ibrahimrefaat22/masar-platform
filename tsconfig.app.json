@@ -28,6 +28,7 @@
   },
   "include": [
     "src",
-    "shared"
+    "shared",
+    "tests/unit"
   ]
 }

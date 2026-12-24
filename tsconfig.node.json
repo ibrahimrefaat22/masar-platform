@@ -28,7 +28,9 @@
   "include": [
     "worker",
     "dev",
-    "tests",
+    "tests/db",
+    "tests/api",
+    "tests/e2e",
     "shared",
     "vite.config.ts",
     "playwright.config.ts"

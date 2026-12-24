@@ -1,0 +1,12 @@
+import { get, type Course, type CourseType } from '../api.ts';
+
+let kept: Promise<Course[]> | undefined;
+/** Published courses, asked for once per visit. A failed request is tried again next time. */
+export const loadCourses = () => (kept ??= get<Course[]>('courses').catch((e) => { kept = undefined; throw e; }));
+
+const KNOWN: Record<string, [object: string, look: string]> = { scratch: ['scratch', 'pale'], robotics: ['robotics', 'ink'], web: ['web', 'stone'], python: ['python', 'olive'], ai: ['ai', 'pale'], bac1: ['bac1', 'ink'], bac2: ['bac2', 'olive'] };
+const BY_TYPE: Record<CourseType, [string, string]> = { prog: ['web', 'stone'], robot: ['robotics', 'pale'], bac: ['bac1', 'olive'] };
+/** The 3D object and color of a course. A new course borrows those of its type. */
+export const lookOf = (c: Pick<Course, 'id' | 'type'>) => KNOWN[c.id] ?? BY_TYPE[c.type];
+
+export const suits = (c: Course, age: number | null, type: CourseType | 'all') => (type === 'all' || c.type === type) && (age === null || (age >= c.from && age <= c.to));
