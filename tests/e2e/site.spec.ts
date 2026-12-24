@@ -53,11 +53,12 @@ test('reduced motion shows the station at once', async ({ page }) => {
 });
 
 test('the visitor programs the robot', async ({ page }) => {
+  test.slow(); // GitHub draws 3D without a graphics card
   await page.goto('/#play');
   await page.locator('.board canvas').waitFor();
   await page.locator('.add').getByRole('button', { name: 'قدّام' }).click();
   await page.getByRole('button', { name: 'شغّل' }).click();
-  await expect(page.locator('#msg')).toHaveText('وصل! إنت لسه كاتب أول برنامج.', { timeout: 20_000 });
+  await expect(page.locator('#msg')).toHaveText('وصل! إنت لسه كاتب أول برنامج.', { timeout: 60_000 });
 });
 
 test('preview pictures are open and an unknown course says so', async ({ page }) => {
