@@ -17,6 +17,10 @@ const MeContext = createContext<Me | null>(null), ToastContext = createContext<(
 export const useMe = () => use(MeContext);
 export const useToast = () => use(ToastContext);
 
+// Only the server can remove the session cookies. A sign-out without internet is remembered here and finished first.
+const LEAVING = 'masar-leaving';
+const finishSignOut = () => post('sign-out').then(() => localStorage.removeItem(LEAVING), () => {});
+
 const ROLES = { owner: ['مالك', 'Owner'], supervisor: ['سوبرفايزر', 'Supervisor'], instructor: ['مهندس', 'Instructor'] } as const;
 
 function Bar({ onSignOut }: { onSignOut: () => void }) {
@@ -35,7 +39,7 @@ export default function Staff() {
   const { t } = useLanguage();
   // undefined: not known yet. null: signed out. 'offline': cannot ask now
   const [me, setMe] = useState<Me | null | 'offline' | undefined>(), [toast, setToast] = useState('');
-  const ask = useCallback(() => get<Me>('me').then(setMe, (e: ApiError) => { if (e.status !== 401) setMe((now) => (now && now !== 'offline' ? now : 'offline')); }), []);
+  const ask = useCallback(async () => { if (localStorage.getItem(LEAVING)) { setMe(null); return finishSignOut(); } return get<Me>('me').then(setMe, (e: ApiError) => { if (e.status !== 401) setMe((now) => (now && now !== 'offline' ? now : 'offline')); }); }, []);
   useEffect(() => {
     startServiceWorker();
     document.title = t('مسار للمهندسين', 'Masar for instructors');
@@ -44,14 +48,15 @@ export default function Staff() {
     return () => { removeEventListener('signed-out', out); removeEventListener('online', ask); };
   }, [ask, t]);
   useEffect(() => { if (!toast) return; const id = setTimeout(() => setToast(''), 4000); return () => clearTimeout(id); }, [toast]);
-  const signOut = async () => { await forgetLessons(); await post('sign-out').catch(() => {}); setMe(null); };
+  const signOut = async () => { localStorage.setItem(LEAVING, '1'); setMe(null); await forgetLessons().catch(() => {}); await finishSignOut(); };
+  const signedInAs = (person: Me) => { localStorage.removeItem(LEAVING); setMe(person); };
 
   if (me === undefined) return <main className="app"><p className="wrap lone" role="status">{t('لحظة واحدة…', 'One moment…')}</p></main>;
   const signedIn = me !== null, person = me === 'offline' ? null : me;
   const page = (content: ReactNode, allowed = true) => !signedIn ? <Navigate to="/sign-in" replace /> : allowed ? <><Bar onSignOut={signOut} /><main className="scr">{content}</main></> : <Navigate to="/lessons" replace />;
   return <MeContext value={person}><ToastContext value={setToast}><div className="app">
     <Routes>
-      <Route path="/sign-in" element={signedIn && person ? <Navigate to="/lessons" replace /> : <SignIn onDone={setMe} />} />
+      <Route path="/sign-in" element={signedIn && person ? <Navigate to="/lessons" replace /> : <SignIn onDone={signedInAs} />} />
       <Route path="/lessons" element={page(<Library />)} />
       <Route path="/lessons/:id" element={page(<LessonPage />)} />
       <Route path="/teach/:id" element={signedIn ? <Present /> : <Navigate to="/sign-in" replace />} />

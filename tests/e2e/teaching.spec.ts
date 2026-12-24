@@ -96,3 +96,14 @@ test('staff pages fit a 360 px phone', async ({ page }) => {
   await signIn(page, 'instructor');
   for (const go of [() => page.goto('/lessons'), () => openLesson(page, '1-1')]) { await go(); await expect(page.locator('h1')).toBeVisible(); expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0); }
 });
+
+test('signing out without internet still counts when the internet returns', async ({ page, context }) => {
+  await signIn(page, 'instructor');
+  await context.setOffline(true);
+  await page.getByRole('button', { name: 'خروج' }).click();
+  await expect(page).toHaveURL(/\/sign-in$/);
+  await context.setOffline(false);
+  await expect.poll(() => page.evaluate(() => fetch('/api/me').then((r) => r.status))).toBe(401);
+  await page.goto('/lessons');
+  await expect(page).toHaveURL(/\/sign-in$/);
+});
