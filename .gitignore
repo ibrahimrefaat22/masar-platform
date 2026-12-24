@@ -1,0 +1,26 @@
+# Dependencies and builds
+node_modules/
+dist/
+build/
+.next/
+.vercel/
+.wrangler/
+coverage/
+*.log
+.DS_Store
+
+# Secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Protected teaching content and student data: never in this public repository
+/content/
+/private/
+*.pptx
+*.ppt
+*.pdf
+*.sql.gz
+*.dump
