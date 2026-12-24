@@ -2,7 +2,7 @@
 
 A bilingual (Arabic / English) learning platform for Masar Academy, which teaches programming, robotics and Egyptian Baccalaureate programming to students aged 6 to 18.
 
-> **Status: planning complete, development not started.** The product requirements are approved. The next steps are choosing the technology and designing the home page.
+> **Status: planning complete, development not started.** The product requirements are approved. The technology is chosen. The next step is designing the home page.
 
 ## What it will do
 
@@ -20,9 +20,18 @@ Owner, Admin, Supervisor, Instructor, Student and Parent, each with their own pe
 | Stage | Scope | Status |
 |---|---|---|
 | Discovery | Requirements interview and approved product requirements | Done |
-| Design and technical choices | Technology, hosting, home page design | Next |
+| Technical choices | Technology and hosting | Done |
+| Design | Home page design | Next |
 | Stage 1 | Public website and Baccalaureate sessions for instructors | Planned |
 | Stage 2 | Student and parent accounts, attendance, homework, dashboards | Planned |
+
+## Planned technology
+
+- **Interface:** React, TypeScript, Vite and React Router
+- **3D and motion:** Three.js, Motion, and GSAP on the home page
+- **Hosting and content files:** Cloudflare Workers and KV
+- **Accounts and data:** Supabase (PostgreSQL)
+- **Testing:** Vitest and Playwright
 
 ## Design principles
 
