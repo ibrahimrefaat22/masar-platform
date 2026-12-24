@@ -6,8 +6,8 @@ The working list. Update it with every commit. Resume from the first step that i
 |---|---|---|---|
 | 1 | Project setup | Type check, tests and build pass. Checks run on GitHub | Done |
 | 2 | Database | Migrations and access rules tested for every role, including a stopped account | Done |
-| 3 | Worker | Sign-in, sessions and protected files tested, including direct links without a session | Next |
-| 4 | Public website | Home page (3D road, robot game, age picker, courses), course pages, both languages | |
+| 3 | Worker | Sign-in, sessions and protected files tested, including direct links without a session | Done |
+| 4 | Public website | Home page (3D road, robot game, age picker, courses), course pages, both languages | Next |
 | 5 | Instructor library | Any lesson in four choices. A missing file is shown and blocks nothing | |
 | 6 | Presenting | Full screen, keyboard and remote, jump to a slide, a full lesson with the network off | |
 | 7 | Content management | Upload, replace, restore, limited to assigned courses | |

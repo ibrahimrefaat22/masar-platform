@@ -1,0 +1,12 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "masar-platform",
+  "main": "worker/index.ts",
+  "compatibility_date": "2026-12-01",
+  "assets": { "directory": "dist", "not_found_handling": "single-page-application", "run_worker_first": ["/api/*", "/media/*"] },
+  // The ids below are placeholders until the owner creates the accounts. See docs/SETUP.md
+  "vars": { "SUPABASE_URL": "https://example.supabase.co", "SUPABASE_KEY": "sb_publishable_example" },
+  "kv_namespaces": [{ "binding": "FILES", "id": "00000000000000000000000000000000" }],
+  "ratelimits": [{ "name": "SIGN_IN_LIMIT", "namespace_id": "1001", "simple": { "limit": 10, "period": 60 } }],
+  "triggers": { "crons": ["23 3 * * *"] }
+}

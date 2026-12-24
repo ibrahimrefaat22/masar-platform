@@ -28,15 +28,15 @@ export class DbError extends Error {
   constructor(code: string, message: string) { super(message); this.code = code; }
 }
 
-/** Calls a public function as a signed-in person, or as a visitor when `userId` is null. */
+/** Calls a public function as a signed-in person, as a visitor when `userId` is null, or with the secret key when it is 'service'. */
 export async function callAs<T = unknown>(db: PGlite, userId: string | null, fn: string, args: Record<string, unknown> = {}): Promise<T> {
   if (!/^[a-z_]+$/.test(fn)) throw new DbError('PT404', 'no_function');
   const names = Object.keys(args);
   if (names.some((n) => !/^[a-z_]+$/.test(n))) throw new DbError('PT400', 'bad_argument');
   try {
     return await db.transaction(async (tx) => {
-      await tx.query(`select set_config('request.jwt.claims', $1, true)`, [userId ? JSON.stringify({ sub: userId, role: 'authenticated' }) : '']);
-      await tx.exec(`set local role ${userId ? 'authenticated' : 'anon'}`);
+      await tx.query(`select set_config('request.jwt.claims', $1, true)`, [userId && userId !== 'service' ? JSON.stringify({ sub: userId, role: 'authenticated' }) : '']);
+      await tx.exec(`set local role ${userId === 'service' ? 'service_role' : userId ? 'authenticated' : 'anon'}`);
       const { rows } = await tx.query<{ out: T }>(`select public.${fn}(${names.map((n, i) => `${n} => $${i + 1}`).join(', ')}) as out`, names.map((n) => args[n]));
       return rows[0]!.out;
     });

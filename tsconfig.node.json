@@ -17,7 +17,8 @@
     "composite": true,
     "lib": [
       "ES2023",
-      "DOM"
+      "DOM",
+      "DOM.Iterable"
     ],
     "types": [
       "node"
@@ -25,6 +26,7 @@
     "tsBuildInfoFile": "node_modules/.tmp/node.tsbuildinfo"
   },
   "include": [
+    "worker",
     "dev",
     "tests",
     "shared",
