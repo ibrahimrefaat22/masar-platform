@@ -7,8 +7,8 @@ import { Icon, Segments, WhatsApp } from '../parts.tsx';
 import { useScene } from '../scene.ts';
 import type { AgeIdea, AgeScene } from '../scenes/age.js';
 import { lookOf, suits } from './catalog.ts';
+import { TYPES } from './types.ts';
 
-export const TYPES: Record<CourseType, [string, string]> = { prog: ['برمجة', 'Programming'], robot: ['روبوتكس', 'Robotics'], bac: ['بكالوريا', 'Baccalaureate'] };
 const IDEAS: [AgeIdea, [string, string]][] = [['balloons', ['بالونات الرقم', 'Number balloons']], ['cake', ['تورتة وشمع', 'Cake and candles']], ['grow', ['الروبوت بيكبر', 'The robot grows']]];
 const COMPARE = new URLSearchParams(location.search).has('ideas');
 

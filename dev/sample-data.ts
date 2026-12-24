@@ -37,7 +37,7 @@ export async function addSamples(local: Awaited<ReturnType<typeof localWorker>>)
   const run = (n: number) => Array.from({ length: n }, (_, i) => picture(i + 1));
 
   for (const [position, c] of COURSES.entries()) {
-    await as('save_course', { course: { ...c, position } });
+    await as('save_course', { course: { ...c, position, unit_name: c.id === 'bac1' ? 'chapter' : 'unit' } });
     await as('add_version', { course: c.id, lesson: null, kind: 'preview', files: run(3) });
   }
   for (const [id, terms] of Object.entries(BOOK)) {

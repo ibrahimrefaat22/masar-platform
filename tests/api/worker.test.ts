@@ -87,7 +87,7 @@ describe('protected files', () => {
   test('only homework can be downloaded', async () => {
     const get = (id: string) => people.instructor!.send('GET', `/media/${id}?download`);
     const res = await get(homework.id);
-    expect([res.status, res.headers.get('content-disposition')]).toEqual([200, 'attachment; filename="homework.pdf"']);
+    expect([res.status, res.headers.get('content-disposition')]).toEqual([200, 'attachment']);
     for (const f of [slides[0]!, answers]) expect((await get(f.id)).status).toBe(403);
   });
   test('stopping an account closes files on the very next request', async () => {

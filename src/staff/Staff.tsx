@@ -1,1 +1,65 @@
-export default function Staff() { return null; }
+import { createContext, use, useCallback, useEffect, useState, type ReactNode } from 'react';
+import { Link, Navigate, NavLink, Route, Routes } from 'react-router';
+import { ApiError, get, post } from '../api.ts';
+import { useLanguage } from '../i18n.tsx';
+import { Accounts } from './Accounts.tsx';
+import { Content } from './Content.tsx';
+import { CourseEditor } from './CourseEditor.tsx';
+import { LessonPage } from './LessonPage.tsx';
+import { Library } from './Library.tsx';
+import { forgetLessons, startServiceWorker } from './offline.ts';
+import { Present } from './Present.tsx';
+import { SignIn } from './SignIn.tsx';
+import type { Me } from './types.ts';
+
+const MeContext = createContext<Me | null>(null), ToastContext = createContext<(text: string) => void>(() => {});
+/** The signed-in person, or null while the internet is off. */
+export const useMe = () => use(MeContext);
+export const useToast = () => use(ToastContext);
+
+const ROLES = { owner: ['مالك', 'Owner'], supervisor: ['سوبرفايزر', 'Supervisor'], instructor: ['مهندس', 'Instructor'] } as const;
+
+function Bar({ onSignOut }: { onSignOut: () => void }) {
+  const { lang, t, toggle } = useLanguage(), me = useMe();
+  const links: [string, string][] = [['/lessons', t('الدروس', 'Lessons')], ...(me && me.role !== 'instructor' ? [['/content', t('المحتوى', 'Content')] as [string, string]] : []), ...(me?.role === 'owner' ? [['/manage-courses', t('الكورسات', 'Courses')], ['/accounts', t('الحسابات', 'Accounts')]] as [string, string][] : [])];
+  return <header className="abar">
+    <Link to="/lessons"><img src="/logo.png" alt={t('مسار، الدروس', 'Masar, lessons')} /></Link>
+    <nav>{links.map(([to, label]) => <NavLink key={to} to={to}>{label}</NavLink>)}</nav>
+    <div className="who">{me ? <>{me.name}<small>{t(...ROLES[me.role] as unknown as [string, string])}</small></> : t('من غير نت', 'Offline')}</div>
+    <button type="button" lang={lang === 'en' ? 'ar' : 'en'} onClick={toggle}>{lang === 'en' ? 'عربي' : 'English'}</button>
+    {me && <button type="button" onClick={onSignOut}>{t('خروج', 'Sign out')}</button>}
+  </header>;
+}
+
+export default function Staff() {
+  const { t } = useLanguage();
+  // undefined: not known yet. null: signed out. 'offline': cannot ask now
+  const [me, setMe] = useState<Me | null | 'offline' | undefined>(), [toast, setToast] = useState('');
+  const ask = useCallback(() => get<Me>('me').then(setMe, (e: ApiError) => { if (e.status !== 401) setMe((now) => (now && now !== 'offline' ? now : 'offline')); }), []);
+  useEffect(() => {
+    startServiceWorker();
+    document.title = t('مسار للمهندسين', 'Masar for instructors');
+    const out = () => { setMe(null); void forgetLessons(); };
+    addEventListener('signed-out', out); addEventListener('online', ask); void ask();
+    return () => { removeEventListener('signed-out', out); removeEventListener('online', ask); };
+  }, [ask, t]);
+  useEffect(() => { if (!toast) return; const id = setTimeout(() => setToast(''), 4000); return () => clearTimeout(id); }, [toast]);
+  const signOut = async () => { await forgetLessons(); await post('sign-out').catch(() => {}); setMe(null); };
+
+  if (me === undefined) return <main className="app"><p className="wrap lone" role="status">{t('لحظة واحدة…', 'One moment…')}</p></main>;
+  const signedIn = me !== null, person = me === 'offline' ? null : me;
+  const page = (content: ReactNode, allowed = true) => !signedIn ? <Navigate to="/sign-in" replace /> : allowed ? <><Bar onSignOut={signOut} /><main className="scr">{content}</main></> : <Navigate to="/lessons" replace />;
+  return <MeContext value={person}><ToastContext value={setToast}><div className="app">
+    <Routes>
+      <Route path="/sign-in" element={signedIn && person ? <Navigate to="/lessons" replace /> : <SignIn onDone={setMe} />} />
+      <Route path="/lessons" element={page(<Library />)} />
+      <Route path="/lessons/:id" element={page(<LessonPage />)} />
+      <Route path="/teach/:id" element={signedIn ? <Present /> : <Navigate to="/sign-in" replace />} />
+      <Route path="/content" element={page(<Content />, !!person && person.role !== 'instructor')} />
+      <Route path="/manage-courses" element={page(<CourseEditor />, person?.role === 'owner')} />
+      <Route path="/accounts" element={page(<Accounts />, person?.role === 'owner')} />
+      <Route path="*" element={<main className="wrap lone"><h1>{t('الصفحة دي مش موجودة', 'This page does not exist')}</h1><Link className="btn" to="/">{t('الصفحة الرئيسية', 'Home page')}</Link></main>} />
+    </Routes>
+    <div id="toast" role="status" className={toast ? 'on' : ''}>{toast}</div>
+  </div></ToastContext></MeContext>;
+}

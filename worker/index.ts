@@ -94,7 +94,7 @@ async function media(env: Env, request: Request, session: Session, id: string): 
   return new Response(file, { headers: {
     'content-type': page.type,
     'cache-control': page.public ? 'public, max-age=300' : 'private, no-store',
-    'content-disposition': wantsDownload ? 'attachment; filename="homework.pdf"' : 'inline',
+    'content-disposition': wantsDownload ? 'attachment' : 'inline',
     'content-security-policy': "default-src 'none'; frame-ancestors 'self'",
     'cross-origin-resource-policy': 'same-origin',
   } });

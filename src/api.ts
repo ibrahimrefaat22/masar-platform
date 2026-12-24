@@ -8,16 +8,17 @@ export class ApiError extends Error {
   constructor(status: number, code: string) { super(code); this.status = status; }
 }
 
-export async function api<T>(method: 'GET' | 'POST' | 'PUT', path: string, body?: object | Blob): Promise<T> {
+export async function api<T>(method: 'GET' | 'POST' | 'PUT', path: string, body?: object | Blob, signal?: AbortSignal): Promise<T> {
   let res: Response;
-  try { res = await fetch(`/api/${path}`, { method, body: body instanceof Blob ? body : body && JSON.stringify(body) }); }
+  try { res = await fetch(`/api/${path}`, { method, signal, body: body instanceof Blob ? body : body && JSON.stringify(body) }); }
   catch { throw new ApiError(0, 'offline'); }
   const data = await res.json().catch(() => null);
+  if (res.status === 401 && path !== 'sign-in') dispatchEvent(new Event('signed-out'));
   if (!res.ok) throw new ApiError(res.status, data?.error ?? 'unexpected');
   return data as T;
 }
 export const get = <T,>(path: string) => api<T>('GET', path);
-export const post = <T,>(path: string, body: object = {}) => api<T>('POST', path, body);
+export const post = <T,>(path: string, body: object = {}, signal?: AbortSignal) => api<T>('POST', path, body, signal);
 
 /** Loads when the page opens, and again on demand. `load` must be stable. */
 export function useLoad<T>(load: () => Promise<T>) {

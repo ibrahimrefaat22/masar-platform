@@ -1,0 +1,98 @@
+import { expect, test } from '@playwright/test';
+import { SAMPLE_PASSWORD } from '../../dev/sample-data.ts';
+import { openLesson, signIn, slide } from './people.ts';
+
+test('any lesson is four choices away', async ({ page }) => {
+  await signIn(page, 'instructor');
+  await page.getByRole('button', { name: 'أولى ثانوي' }).click();
+  await page.getByRole('button', { name: 'ترم 2' }).click();
+  await page.getByRole('button', { name: 'شابتر 13' }).click();
+  await page.getByRole('link', { name: 'درس 13-12' }).click();
+  await expect(page.getByRole('heading', { level: 1 })).toContainText('13-12');
+  await expect(page.getByText('لسه بيتجهّز، والشرح شغال عادي').first()).toBeVisible();
+  await expect(page.getByRole('button', { name: 'ابدأ الشرح' })).toBeEnabled();
+});
+
+test('a whole lesson is taught with the internet off, even after a reload', async ({ page, context }) => {
+  await signIn(page, 'instructor');
+  await openLesson(page, '3-2');
+  await expect(page.getByText('جاهزة. اشرح حتى لو النت قطع')).toBeVisible();
+  await page.evaluate(() => navigator.serviceWorker.ready.then(() => {}));
+  await context.setOffline(true);
+  await page.getByRole('button', { name: 'ابدأ الشرح' }).click();
+  await slide(page, 1, 11);
+  for (let i = 2; i <= 11; i++) { await page.keyboard.press('PageDown'); await slide(page, i, 11); }
+  await page.reload();
+  await slide(page, 1, 11);
+  await page.goto('/lessons');
+  await expect(page.getByRole('heading', { name: 'النت مقطوع' })).toBeVisible();
+  await page.getByRole('link', { name: '3-2' }).click();
+  await slide(page, 1, 11);
+});
+
+test('keyboard, remote and jump to a number', async ({ page }) => {
+  await signIn(page, 'instructor');
+  await openLesson(page, '1-1');
+  await page.getByRole('button', { name: 'ابدأ الشرح' }).click();
+  await slide(page, 1, 13);
+  await page.keyboard.press('ArrowLeft'); await slide(page, 2, 13);
+  await page.keyboard.press('ArrowRight'); await slide(page, 1, 13);
+  await page.keyboard.press('PageUp'); await slide(page, 1, 13);
+  await page.mouse.move(300, 300);
+  await page.getByLabel('رقم السلايد').fill('9'); await page.keyboard.press('Enter'); await slide(page, 9, 13);
+  await page.keyboard.press('PageDown'); await slide(page, 10, 13);
+  await page.keyboard.press('End'); await page.keyboard.press('PageDown'); await slide(page, 13, 13);
+  await page.keyboard.press('b'); await expect(page.locator('.stagew img:visible')).toHaveCount(0);
+  await page.keyboard.press('b'); await slide(page, 13, 13);
+});
+
+test('nothing about answers reaches the presenting screen', async ({ page }) => {
+  await signIn(page, 'instructor');
+  await openLesson(page, '1-1');
+  await expect(page.getByRole('button', { name: 'ابدأ الشرح' })).toBeEnabled();
+  const keys = await page.locator('.files a').evaluateAll((links) => links.map((a) => new URL((a as HTMLAnchorElement).href).pathname));
+  expect(keys).toHaveLength(2);
+  const url = page.url().replace('/lessons/', '/teach/');
+  const bodies: string[] = [];
+  page.on('response', async (r) => { if (r.url().includes('/api/')) bodies.push(await r.text().catch(() => '')); });
+  await page.goto(url); await slide(page, 1, 13); await page.waitForLoadState('networkidle');
+  const all = bodies.join() + (await page.content());
+  for (const k of keys) expect(all).not.toContain(k.replace('/media/', ''));
+  await expect(page.locator('.pres a')).toHaveCount(0);
+});
+
+test('only homework downloads, and links are closed to strangers', async ({ page, browser }) => {
+  await signIn(page, 'instructor');
+  await openLesson(page, '1-1');
+  await expect(page.getByRole('link', { name: 'نزّله' })).toHaveCount(1);
+  const [file] = await Promise.all([page.waitForEvent('download'), page.getByRole('link', { name: 'نزّله' }).click()]);
+  expect(file.suggestedFilename()).toBe('homework-1-1.pdf');
+  const links = await page.locator('.files a, .cover').evaluateAll((l) => l.map((a) => (a as HTMLAnchorElement).href || (a as HTMLImageElement).src));
+  const stranger = await browser.newContext();
+  for (const link of links) expect((await stranger.request.get(link)).status()).toBe(404);
+  const other = await stranger.newPage();
+  await other.goto(page.url()); await expect(other).toHaveURL(/\/sign-in$/);
+  await stranger.close();
+});
+
+test('stopping an account closes it and removes its saved lessons', async ({ page, browser }) => {
+  const boss = await (await browser.newContext()).newPage();
+  await signIn(boss, 'owner');
+  const save = (active: boolean, id?: string) => boss.evaluate((b) => fetch('/api/owner/staff', { method: 'POST', body: JSON.stringify(b) }).then((r) => r.status), { id, login: 'leaving.soon', name: 'حساب للتجربة', role: 'instructor', active, ...(id ? {} : { password: SAMPLE_PASSWORD }) });
+  expect(await save(true)).toBe(200);
+  await signIn(page, 'leaving.soon');
+  await openLesson(page, '1-1');
+  await expect(page.getByRole('button', { name: 'ابدأ الشرح' })).toBeEnabled();
+  const id = await boss.evaluate(() => fetch('/api/owner/staff').then((r) => r.json()).then((l) => l.find((s: { login: string }) => s.login === 'leaving.soon').id));
+  expect(await save(false, id)).toBe(200);
+  await page.reload();
+  await expect(page).toHaveURL(/\/sign-in$/);
+  await expect.poll(() => page.evaluate(() => caches.has('masar-lessons'))).toBe(false);
+  await boss.context().close();
+});
+
+test('staff pages fit a 360 px phone', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 740 });
+  await signIn(page, 'instructor');
+  for (const go of [() => page.goto('/lessons'), () => openLesson(page, '1-1')]) { await go(); await expect(page.locator('h1')).toBeVisible(); expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0); }
+});
