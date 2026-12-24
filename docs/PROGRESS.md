@@ -1,0 +1,31 @@
+# Stage 1 progress
+
+The working list. Update it with every commit. Resume from the first step that is not done.
+
+| # | Step | Done when | State |
+|---|---|---|---|
+| 1 | Project setup | Type check, tests and build pass. Checks run on GitHub | Next |
+| 2 | Database | Migrations and access rules tested for every role, including a stopped account | |
+| 3 | Worker | Sign-in, sessions and protected files tested, including direct links without a session | |
+| 4 | Public website | Home page (3D road, robot game, age picker, courses), course pages, both languages | |
+| 5 | Instructor library | Any lesson in four choices. A missing file is shown and blocks nothing | |
+| 6 | Presenting | Full screen, keyboard and remote, jump to a slide, a full lesson with the network off | |
+| 7 | Content management | Upload, replace, restore, limited to assigned courses | |
+| 8 | Accounts | Owner adds, stops and assigns. Stopping works on the next request | |
+| 9 | Review | Independent security, accessibility and code review, findings fixed | |
+| 10 | Release notes | Setup guide for the owner, README and status updated | |
+
+## Rules while working
+
+- Stage 1 only, with sample data. No real slides, homework, exams, answer keys, names, phone numbers or passwords in this repository.
+- Each step is tested, committed and pushed before the next one starts.
+- Lime is a small accent, never a large background. Motion is off for people who ask for reduced motion.
+
+## Waiting for the owner
+
+- Cloudflare and Supabase accounts, then the first deployment.
+- Real prices, ages, session counts, course descriptions and the WhatsApp number.
+- Age picker scene: balloons, cake or growing robot. All three stay until one is chosen.
+- Design changes to the current look.
+
+## Notes

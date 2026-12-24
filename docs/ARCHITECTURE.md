@@ -1,0 +1,57 @@
+# Architecture, stage 1
+
+Covers the public website, instructor teaching and content management. Student accounts belong to stage 2.
+
+## Shape
+
+```
+Browser (React app + service worker)
+   │  same origin
+Cloudflare Worker ── static files of the app
+   ├─ /api/*    checks the session, then calls a database function
+   ├─ /media/*  checks the session and the account, then streams a protected file
+   ├─ KV        slide pictures, homework, exams, answer keys
+   └─ Supabase  sign-in and PostgreSQL
+```
+
+| Folder | Holds |
+|---|---|
+| `src/` | The React app |
+| `worker/` | The Cloudflare Worker |
+| `shared/` | Types and rules used by both |
+| `supabase/migrations/` | Tables, row level security and functions |
+| `dev/` | Local stand-in for Supabase, sample data. Never deployed |
+| `tests/` | Unit, database, API and browser tests |
+
+## Decisions
+
+| Topic | Decision | Why |
+|---|---|---|
+| Database access | Only through SQL functions, called as the signed-in user | One small contract. Rules live in the database, so hiding a button is never the protection |
+| Session | Tokens in `HttpOnly`, `Secure`, `SameSite=Strict` cookies set by the Worker | Page scripts can never read them |
+| Sign-in name | Mobile number or username, mapped to an internal address | No SMS provider, so no cost |
+| Stopping an account | The Worker asks the database on every protected request, with no cache | It takes effect on the next request |
+| Protected files | Random ids, no public address, `private, no-store` | A copied link does not open without a session |
+| Slides | Pictures only, with no download action | Matches the approved content |
+| Homework | The student homework file is the only download for instructors | Approved rule |
+| Answer keys | Opened from the lesson page. The presenting screen never receives their ids | Nothing to leak onto the projector |
+| Offline teaching | All slides of a lesson are stored in the browser before the "ready" mark, and removed on sign-out or when access ends | A lesson continues without internet |
+| Lesson display | `lessons.display` is `images` today. Another type can be added for one lesson | Animated lessons later, without touching the rest |
+| Previous versions | Replacing a file adds a version. The last 3 are kept | Restore is possible, storage stays in the free limit |
+| Local work | The same migrations run in PGlite, behind the same HTTP calls as Supabase | Access rules are tested without an account |
+
+## Roles in stage 1
+
+| | Owner | Supervisor | Instructor | Visitor |
+|---|---|---|---|---|
+| Open all lessons and answer keys | Yes | Yes | Yes | No |
+| Download student homework | Yes | Yes | Yes | No |
+| Upload, replace, restore | Yes | Assigned courses | No | No |
+| Add or stop accounts, assign courses | Yes | No | No | No |
+| Edit public course pages | Yes | No | No | No |
+| Read published courses and preview slides | Yes | Yes | Yes | Yes |
+
+## Known limits
+
+- Slides already stored in a browser stay readable there until it is next online.
+- Taking a photo of the screen cannot be prevented.
