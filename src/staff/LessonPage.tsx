@@ -4,7 +4,7 @@ import { ApiError, post, useLoad } from '../api.ts';
 import { useLanguage } from '../i18n.tsx';
 import { Icon } from '../parts.tsx';
 import { explain } from './messages.ts';
-import { keepLesson } from './offline.ts';
+import { keepLesson, openKept } from './offline.ts';
 import { lessonCode, useSlideCount, useUnitName } from './picks.tsx';
 import type { FileKind, Lesson } from './types.ts';
 
@@ -26,7 +26,9 @@ export function LessonPage() {
   const { id = '' } = useParams(), { t, lang } = useLanguage(), navigate = useNavigate(), unitName = useUnitName(), slides = useSlideCount();
   const { data: lesson, error, again } = useLoad(useCallback(async () => { const l = await post<Lesson | null>('lesson', { lesson: id }); if (!l) throw new ApiError(404, 'no_lesson'); return l; }, [id]));
   const count = lesson?.files.slides?.length ?? 0, ready = useReady(id, count > 0);
-  if (!lesson) return <div className="wrap">{error ? <><p className="err" role="alert">{error.status === 404 || error.status === 400 ? t('الدرس ده مش موجود.', 'This lesson does not exist.') : t(...explain(error))}</p><div className="row"><button type="button" className="btn" onClick={again}>{t('جرّب تاني', 'Try again')}</button><Link className="btn line" to="/lessons">{t('الدروس', 'Lessons')}</Link></div></> : <p role="status">{t('بنفتح الدرس…', 'Opening the lesson…')}</p>}</div>;
+  const [saved, setSaved] = useState(false), offline = error?.status === 0;
+  useEffect(() => { if (offline) void openKept(id).then((k) => setSaved(!!k), () => {}); }, [offline, id]);
+  if (!lesson) return <div className="wrap">{error ? <><p className="err" role="alert">{error.status === 404 || error.status === 400 ? t('الدرس ده مش موجود.', 'This lesson does not exist.') : t(...explain(error))}</p>{offline && saved && <p>{t('السلايدز محفوظة على الجهاز، وتقدر تشرح دلوقتي.', 'The slides are saved on this device. You can teach now.')}</p>}<div className="row">{offline && saved && <Link className="btn" to={`/teach/${id}`}><Icon name="play" />{t('ابدأ الشرح', 'Start teaching')}</Link>}<button type="button" className="btn line" onClick={again}>{t('جرّب تاني', 'Try again')}</button><Link className="btn line" to="/lessons">{t('الدروس', 'Lessons')}</Link></div></> : <p role="status">{t('بنفتح الدرس…', 'Opening the lesson…')}</p>}</div>;
 
   const start = () => { document.documentElement.requestFullscreen?.().catch(() => {}); navigate(`/teach/${id}`); };
   const file = (kind: FileKind) => lesson.files[kind]?.[0], soon = t('لسه بيتجهّز، والشرح شغال عادي', 'In progress. You can still teach');

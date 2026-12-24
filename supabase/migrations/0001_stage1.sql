@@ -86,8 +86,11 @@ revoke all on all tables in schema app from public, anon, authenticated;
 
 -- ---------- checks ----------
 
+-- An access token stays valid until it expires, so the session behind it is checked too:
+-- signing out and changing a password take effect on the next request.
 create function app.current_role() returns app.role language sql stable security definer set search_path = '' as $$
-  select role from app.staff where id = auth.uid() and active
+  select s.role from app.staff s where s.id = auth.uid() and s.active
+    and exists (select 1 from auth.sessions x where x.user_id = s.id and x.id::text = auth.jwt() ->> 'session_id')
 $$;
 
 create function app.need(variadic allowed app.role[]) returns void language plpgsql stable security definer set search_path = '' as $$
@@ -138,7 +141,7 @@ create function public.me() returns jsonb language sql stable security definer s
   select jsonb_build_object('id', s.id, 'name', s.name, 'role', s.role,
     'edits', case s.role when 'owner' then (select coalesce(jsonb_agg(id order by position, id), '[]') from app.courses)
       else (select coalesce(jsonb_agg(course_id order by course_id), '[]') from app.course_editors where staff_id = s.id) end)
-  from app.staff s where s.id = auth.uid() and s.active
+  from app.staff s where s.id = auth.uid() and app.current_role() is not null
 $$;
 
 create function public.library() returns jsonb language plpgsql stable security definer set search_path = '' as $$
@@ -196,6 +199,7 @@ create function public.add_version(course text, lesson uuid, kind text, files js
 declare k app.file_kind := kind::app.file_kind; made uuid; next_number int; gone jsonb;
 begin
   perform app.need_edit(course);
+  if k = 'preview' then perform app.need('owner'); end if; -- every visitor sees these pictures
   if lesson is not null and not exists (select 1 from app.lessons l where l.id = lesson and l.course_id = course) then raise sqlstate 'PT404' using message = 'no_lesson'; end if;
   if jsonb_typeof(files) is distinct from 'array' or jsonb_array_length(files) = 0 then raise sqlstate 'PT400' using message = 'no_files'; end if;
   perform 1 from app.courses c where c.id = course for update;
@@ -219,6 +223,7 @@ begin
   select * into v from app.versions where id = version;
   if v.id is null then raise sqlstate 'PT404' using message = 'no_version'; end if;
   perform app.need_edit(v.course_id);
+  if v.kind = 'preview' then perform app.need('owner'); end if;
   perform 1 from app.courses c where c.id = v.course_id for update;
   update app.versions o set current = false where o.course_id = v.course_id and o.lesson_id is not distinct from v.lesson_id and o.kind = v.kind and o.current;
   update app.versions set current = true where id = version;

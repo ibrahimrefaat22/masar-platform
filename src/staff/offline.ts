@@ -13,9 +13,11 @@ export async function keptLessons(): Promise<Shown[]> {
   return Promise.all(keys.map(async (k) => (await cache.match(k))!.json() as Promise<Shown>));
 }
 
-/** Saves the files the app itself needs, so a reload works offline too. */
+/** Saves the files the app itself needs, so a reload works offline too. After a release an old tab keeps what is already saved. */
 async function keepApp() {
   if (import.meta.env.DEV) return;
+  const running = document.querySelector<HTMLScriptElement>('script[type=module][src]')!.getAttribute('src')!, page = await fetch('/', { cache: 'no-cache' }).then((r) => r.text());
+  if (!page.includes(running)) return;
   const cache = await caches.open(APP), files = ['/', '/logo.png', ...new Set(performance.getEntriesByType('resource').map((r) => new URL(r.name)).filter((u) => u.origin === location.origin && u.pathname.startsWith('/assets/')).map((u) => u.pathname))];
   await cache.addAll(files);
   for (const old of await cache.keys()) if (!files.includes(new URL(old.url).pathname)) await cache.delete(old);
@@ -32,7 +34,12 @@ async function dropOld(cache: Cache, newest: string) {
  * Downloads every slide of a lesson, then marks it as ready. The mark is written last,
  * so a lesson that is marked is always complete.
  */
-export async function keepLesson(id: string, onProgress: (done: number, all: number) => void, signal?: AbortSignal): Promise<Shown> {
+export function keepLesson(id: string, onProgress: (done: number, all: number) => void, signal?: AbortSignal): Promise<Shown> {
+  // one download at a time over all tabs, so that no clean-up removes the slides another one is saving
+  return navigator.locks.request(LESSONS, { signal }, () => download(id, onProgress, signal)) as Promise<Shown>;
+}
+
+async function download(id: string, onProgress: (done: number, all: number) => void, signal?: AbortSignal): Promise<Shown> {
   const lesson = await post<Shown | null>('present', { lesson: id }, signal);
   if (!lesson) throw new ApiError(404, 'no_lesson');
   const cache = await caches.open(LESSONS), all = lesson.slides.length;
@@ -52,7 +59,8 @@ export async function keepLesson(id: string, onProgress: (done: number, all: num
   };
   await Promise.all([worker(), worker(), worker(), worker()]);
   if (all) {
-    await keepApp();
+    await keepApp().catch(() => { throw new ApiError(0, 'offline'); });
+    signal?.throwIfAborted();
     await cache.delete(infoKey(id));
     await cache.put(infoKey(id), Response.json(lesson));
     await dropOld(cache, id);

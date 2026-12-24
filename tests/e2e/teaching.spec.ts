@@ -107,3 +107,25 @@ test('signing out without internet still counts when the internet returns', asyn
   await page.goto('/lessons');
   await expect(page).toHaveURL(/\/sign-in$/);
 });
+
+test('two tabs download different lessons and both are complete', async ({ page, context }) => {
+  await signIn(page, 'instructor');
+  const other = await context.newPage();
+  await Promise.all([openLesson(page, '4-1'), openLesson(other, '4-2')]);
+  for (const p of [page, other]) await expect(p.getByText('جاهزة. اشرح حتى لو النت قطع')).toBeVisible();
+  await context.setOffline(true);
+  for (const [p, n] of [[page, 14], [other, 15]] as const) { await p.getByRole('button', { name: 'ابدأ الشرح' }).click(); await slide(p, 1, n); }
+});
+
+test('a saved lesson opened from the list still starts when the internet drops', async ({ page, context }) => {
+  await signIn(page, 'instructor');
+  await openLesson(page, '2-1');
+  await expect(page.getByText('جاهزة. اشرح حتى لو النت قطع')).toBeVisible();
+  await page.getByRole('link', { name: 'الدروس', exact: true }).click();
+  await page.goto('/lessons?course=bac2&term=1&unit=2');
+  await expect(page.getByRole('link', { name: 'درس 2-1' })).toBeVisible();
+  await context.setOffline(true);
+  await page.getByRole('link', { name: 'درس 2-1' }).click();
+  await page.getByRole('link', { name: 'ابدأ الشرح' }).click();
+  await slide(page, 1, 13);
+});

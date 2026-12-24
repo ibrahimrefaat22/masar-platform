@@ -14,12 +14,13 @@ const matches = (password: string, stored: string) => {
 const json = (status: number, body?: unknown) => new Response(body === undefined ? null : JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
 
 export function localSupabase(db: PGlite) {
-  const access = new Map<string, { user: string; until: number }>(), renewals = new Map<string, string>();
+  const access = new Map<string, { user: string; session: string; until: number }>(), renewals = new Map<string, { user: string; session: string }>();
   let lifetime = 3600_000;
-  const issue = (user: string) => {
+  const issue = async (user: string, session?: string) => {
+    session ??= (await db.query<{ id: string }>('insert into auth.sessions (user_id) values ($1) returning id', [user])).rows[0]!.id;
     const a = randomUUID(), r = randomUUID();
-    access.set(a, { user, until: Date.now() + lifetime });
-    renewals.set(r, user);
+    access.set(a, { user, session, until: Date.now() + lifetime });
+    renewals.set(r, { user, session });
     return json(200, { access_token: a, refresh_token: r });
   };
 
@@ -31,14 +32,18 @@ export function localSupabase(db: PGlite) {
 
     if (url.pathname === '/auth/v1/token') {
       if (url.searchParams.get('grant_type') === 'refresh_token') {
-        const user = renewals.get(body.refresh_token);
+        const from = renewals.get(body.refresh_token), alive = from && (await db.query('select 1 from auth.sessions where id = $1', [from.session])).rows.length > 0;
         renewals.delete(body.refresh_token);
-        return user ? issue(user) : json(400, { error_code: 'refresh_token_not_found' });
+        return from && alive ? issue(from.user, from.session) : json(400, { error_code: 'refresh_token_not_found' });
       }
       const { rows } = await db.query<{ id: string; secret: string }>('select id, secret from auth.users where email = $1', [body.email]);
       return rows[0] && matches(body.password, rows[0].secret) ? issue(rows[0].id) : json(400, { error_code: 'invalid_credentials' });
     }
-    if (url.pathname === '/auth/v1/logout') { if (bearer) access.delete(bearer); return json(204); }
+    if (url.pathname === '/auth/v1/logout') {
+      // like the real service: the session goes, the access token itself stays valid until it expires
+      const from = bearer && access.get(bearer); if (from) await db.query('delete from auth.sessions where id = $1', [from.session]);
+      return json(204);
+    }
 
     if (url.pathname.startsWith('/auth/v1/admin/users')) {
       if (key !== SECRET_KEY) return json(403, { error_code: 'not_admin' });
@@ -47,21 +52,21 @@ export function localSupabase(db: PGlite) {
         try { return json(200, (await db.query('insert into auth.users (email, secret) values ($1, $2) returning id', [body.email, hash(body.password)])).rows[0]); }
         catch { return json(422, { error_code: 'email_exists' }); }
       }
-      if (request.method === 'PUT') await db.query('update auth.users set secret = $2 where id = $1', [id, hash(body.password)]);
+      if (request.method === 'PUT') { await db.query('update auth.users set secret = $2 where id = $1', [id, hash(body.password)]); await db.query('delete from auth.sessions where user_id = $1', [id]); }
       if (request.method === 'DELETE') await db.query('delete from auth.users where id = $1', [id]);
       return json(200, { id });
     }
 
     const fn = /^\/rest\/v1\/rpc\/([a-z_]+)$/.exec(url.pathname)?.[1];
     if (!fn) return json(404, { message: 'Not found' });
-    let user: string | null = null;
+    let user: string | null = null, from: string | undefined;
     if (bearer && bearer !== key) {
       const session = access.get(bearer);
       if (!session || session.until < Date.now()) return json(401, { code: 'PGRST303', message: 'JWT expired' });
-      user = session.user;
+      user = session.user; from = session.session;
     }
     try {
-      const out = await callAs(db, key === SECRET_KEY && !user ? 'service' : user, fn, body);
+      const out = await callAs(db, key === SECRET_KEY && !user ? 'service' : user, fn, body, from);
       return out === '' || out === undefined ? json(204) : json(200, out);
     } catch (e) {
       const { code, message } = e as DbError;

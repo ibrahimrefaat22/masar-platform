@@ -67,4 +67,6 @@ test('preview pictures are open and an unknown course says so', async ({ page })
   await expect.poll(() => picture.evaluate((i: HTMLImageElement) => i.naturalWidth)).toBe(1920);
   await page.goto('/courses/nothing');
   await expect(page.getByRole('heading', { name: 'الكورس ده مش موجود' })).toBeVisible();
+  await page.getByRole('link', { name: 'شوف الكورسات' }).click();
+  await expect(page.locator('#courses')).toBeInViewport();
 });

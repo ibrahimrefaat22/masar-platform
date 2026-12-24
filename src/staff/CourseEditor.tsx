@@ -12,11 +12,12 @@ interface Row { id: string; type: keyof typeof TYPES; name_ar: string; name_en: 
 
 const lines = (v: FormDataEntryValue | null) => String(v ?? '').split('\n').map((l) => l.trim()).filter(Boolean);
 
-function Form({ row, position, onSaved }: { row?: Row; position: number; onSaved: (id: string) => Promise<unknown> }) {
+function Form({ row, taken, position, onSaved }: { row?: Row; taken: string[]; position: number; onSaved: (id: string) => Promise<unknown> }) {
   const { t } = useLanguage(), toast = useToast(), [error, setError] = useState<unknown>(), [uneven, setUneven] = useState(false), [type, setType] = useState(row?.type ?? 'prog');
   const save = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault(); const f = new FormData(e.currentTarget), number = (k: string) => (f.get(k) ? Number(f.get(k)) : null), ar = lines(f.get('stops_ar')), en = lines(f.get('stops_en')), id = row?.id ?? String(f.get('id'));
     setError(undefined); setUneven(ar.length !== en.length); if (ar.length !== en.length) return;
+    if (!row && taken.includes(id)) return setError(new Error('course_exists'));
     try {
       await post('owner/courses', { id, type, name_ar: f.get('name_ar'), name_en: f.get('name_en'), about_ar: f.get('about_ar'), about_en: f.get('about_en'), stops: ar.map((a, i) => ({ ar: a, en: en[i] })), age_from: number('age_from'), age_to: number('age_to'), sessions: number('sessions'), price_month: number('price_month'), price_session: number('price_session'), published: f.get('published') === 'on', position: number('position') ?? 0, unit_name: f.get('unit_name') ?? 'unit' });
       await onSaved(id); toast(t('الكورس اتحفظ', 'Course saved'));
@@ -48,7 +49,7 @@ export function CourseEditor() {
     {error && <p className="err" role="alert">{t(...explain(error))}</p>}
     {data && <div className="two wide flip">
       <ul className="staff one">{data.map((c) => <li key={c.id} className={c.published ? '' : 'offl'}><b>{lang === 'en' ? c.name_en : c.name_ar}</b><span>{c.published ? t('ظاهر', 'Visible') : t('مخفي', 'Hidden')}</span><button type="button" className="btn line sm" aria-pressed={c.id === open} onClick={() => setOpen(c.id)}>{t('عدّل', 'Edit')}<span className="vh"> {lang === 'en' ? c.name_en : c.name_ar}</span></button></li>)}{!data.length && <li>{t('مفيش كورسات لسه.', 'No courses yet.')}</li>}</ul>
-      {open !== null && <section className="side" key={open} ref={panel}><h2 tabIndex={-1}>{row ? (lang === 'en' ? row.name_en : row.name_ar) : t('كورس جديد', 'New course')}</h2><Form row={row} position={data.length} onSaved={async (id) => { await again(); setOpen(id); }} />
+      {open !== null && <section className="side" key={open} ref={panel}><h2 tabIndex={-1}>{row ? (lang === 'en' ? row.name_en : row.name_ar) : t('كورس جديد', 'New course')}</h2><Form row={row} taken={data.map((c) => c.id)} position={data.length} onSaved={async (id) => { await again(); setOpen(id); }} />
         {row && <><h2>{t('المعاينة المجانية', 'Free preview')}</h2><p className="mute">{t('الصور دي بس اللي أي زائر يقدر يشوفها.', 'These pictures are the only ones any visitor can see.')}</p><FilePanel course={row.id} lesson={null} kind="preview" /></>}</section>}
     </div>}
   </div>;

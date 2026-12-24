@@ -11,6 +11,8 @@ import { Hero } from './Hero.tsx';
 export function Home() {
   const { t } = useLanguage(), { data: courses = [] } = useLoad(loadCourses), ready = courses.length > 0;
   useEffect(() => { document.title = t('أكاديمية مسار: برمجة وروبوتكس وبكالوريا', 'Masar Academy: programming, robotics and Baccalaureate'); }, [t]);
+  // the courses arrive after the page, so a link to them is followed here
+  useEffect(() => { if (ready && location.hash) document.getElementById(location.hash.slice(1))?.scrollIntoView(); }, [ready]);
   const steps = [
     [t('اختار الكورس', 'Choose a course'), t('بالسن والنوع.', 'By age and type.')],
     [t('ابعتلنا واتساب', 'Message us on WhatsApp'), t('الرسالة مكتوبة وجاهزة.', 'The message is already written.')],

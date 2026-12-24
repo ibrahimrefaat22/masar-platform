@@ -39,8 +39,9 @@ export const signOut = async (env: Env, token: string) => { await (await call(en
 const admin = async (env: Env, method: string, path: string, body?: object) => {
   const res = await call(env, `/auth/v1/admin/users${path}`, { method, key: env.SUPABASE_SECRET_KEY, body });
   if (res.ok) return (await res.json().catch(() => ({}))) as { id: string };
-  await res.body?.cancel();
-  if (res.status === 422) throw new Fail(409, 'login_taken');
+  const code = ((await res.json().catch(() => null)) as { error_code?: string } | null)?.error_code;
+  if (code === 'weak_password') throw new Fail(400, 'short_password');
+  if (code === 'email_exists' || code === 'user_already_exists') throw new Fail(409, 'login_taken');
   throw new Fail(502, 'accounts_unavailable');
 };
 export const createUser = (env: Env, email: string, password: string) => admin(env, 'POST', '', { email, password, email_confirm: true });

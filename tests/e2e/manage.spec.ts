@@ -91,3 +91,17 @@ test('management pages fit a 360 px phone', async ({ page }) => {
   await signIn(page, 'owner');
   for (const path of ['/content', '/manage-courses', '/accounts']) { await page.goto(path); await expect(page.locator('h1')).toBeVisible(); await page.waitForLoadState('networkidle'); expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), path).toBeLessThanOrEqual(0); }
 });
+
+test('a number or code already in use is refused', async ({ page }) => {
+  await signIn(page, 'owner');
+  await page.goto('/content?course=bac2&term=1');
+  await page.getByRole('button', { name: 'درس جديد' }).click();
+  await page.getByLabel('رقم الوحدة أو الشابتر').fill('1'); await page.getByLabel('رقم الدرس').fill('1');
+  await page.getByRole('button', { name: 'ضيف الدرس' }).click();
+  await expect(page.getByRole('alert')).toContainText('موجود في الترم ده');
+  await page.goto('/manage-courses');
+  await page.getByRole('button', { name: 'كورس جديد' }).click();
+  await page.getByLabel(/^كود الكورس/).fill('python'); await page.getByLabel('الاسم بالعربي').fill('أ'); await page.getByLabel('الاسم بالإنجليزي').fill('A');
+  await page.getByRole('button', { name: 'احفظ الكورس' }).click();
+  await expect(page.getByRole('alert')).toContainText('مستخدم لكورس تاني');
+});

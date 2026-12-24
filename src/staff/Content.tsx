@@ -13,10 +13,11 @@ import { FILE_NAMES, type LibraryCourse } from './types.ts';
 type Kind = keyof typeof FILE_NAMES;
 const KINDS = Object.keys(FILE_NAMES) as Kind[];
 
-function LessonForm({ course, term, line, onSaved }: { course: string; term: number; line?: LibraryCourse['lessons'][number]; onSaved: () => Promise<unknown> }) {
+function LessonForm({ course, term, line, taken = [], onSaved }: { course: string; term: number; taken?: LibraryCourse['lessons']; line?: LibraryCourse['lessons'][number]; onSaved: () => Promise<unknown> }) {
   const { t } = useLanguage(), toast = useToast(), [error, setError] = useState<unknown>();
   const save = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault(); const form = e.currentTarget, f = new FormData(form); setError(undefined);
+    if (!line && taken.some((l) => l.unit === Number(f.get('unit')) && l.number === Number(f.get('number')))) return setError(new Error('lesson_exists'));
     try { await post('lesson/save', { course, term, unit: line?.unit ?? Number(f.get('unit')), number: line?.number ?? Number(f.get('number')), title_ar: f.get('ar'), title_en: f.get('en') }); await onSaved(); toast(t('الدرس اتحفظ', 'Lesson saved')); if (!line) form.reset(); } catch (err) { setError(err); }
   };
   return <form className="form" onSubmit={save}>
@@ -41,7 +42,7 @@ function Grid({ courses, again }: { courses: LibraryCourse[]; again: () => Promi
         <div className="row"><button type="button" className="btn line" aria-expanded={adding} onClick={() => { setAdding(true); setCell(null); }}><Icon name="plus" />{t('درس جديد', 'New lesson')}</button></div>
       </section>
       <section className="side" ref={panel}>
-        {adding ? <><h2 tabIndex={-1}>{t(`درس جديد في ترم ${picks.term}`, `New lesson in term ${picks.term}`)}</h2><LessonForm course={picks.course.id} term={picks.term} onSaved={again} /></>
+        {adding ? <><h2 tabIndex={-1}>{t(`درس جديد في ترم ${picks.term}`, `New lesson in term ${picks.term}`)}</h2><LessonForm key={picks.course.id + picks.term} course={picks.course.id} term={picks.term} taken={picks.inTerm} onSaved={again} /></>
           : cell && line ? <><h2 tabIndex={-1}>{t(...FILE_NAMES[cell.kind])}{t('، درس ', ', lesson ')}<bdi>{lessonCode(line)}</bdi></h2>
             {!line.files[cell.kind] && <p className="mute">{t('الدرس شغال من غيره، والمهندس شايف إنه لسه بيتجهّز.', 'The lesson works without it. Instructors see that it is in progress.')}</p>}
             <FilePanel key={cell.lesson + cell.kind} course={picks.course.id} lesson={cell.lesson} kind={cell.kind} onChange={again} />

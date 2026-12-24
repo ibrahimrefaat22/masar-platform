@@ -8,9 +8,13 @@ const TEXT: Record<string, [ar: string, en: string]> = {
   login_taken: ['الاسم ده مستخدم لحساب تاني.', 'Another account uses this name.'],
   bad_login: ['اكتب رقم موبايل، أو اسم بالإنجليزي من 3 حروف على الأقل.', 'Use a mobile number, or an English name of at least 3 letters.'],
   short_password: ['الباسورد لازم 10 حروف أو أكتر.', 'The password needs at least 10 characters.'],
+  long_password: ['الباسورد طويل. قصّره شوية أو اكتبه بالإنجليزي.', 'The password is too long. Shorten it.'],
   staff_incomplete: ['اكتب الاسم كامل.', 'Write the full name.'],
   own_account: ['ما ينفعش توقف حسابك أو تغيّر دوره.', 'You cannot stop your own account or change its role.'],
   course_incomplete: ['الكورس ما يتنشرش من غير السن والسعرين. راجع الخانات.', 'A course needs its ages and both prices before it is published. Check the fields.'],
+  password_unchanged: ['البيانات اتحفظت، بس الباسورد ما اتغيّرش. جرّب تاني.', 'The details were saved, but the password did not change. Try again.'],
+  lesson_exists: ['الدرس ده موجود في الترم ده. اختاره من الجدول.', 'This lesson is already in this term. Choose it in the table.'],
+  course_exists: ['الكود ده مستخدم لكورس تاني.', 'Another course uses this code.'],
   storage_full: ['مساحة المتصفح خلصت. فضّي مساحة وجرّب تاني.', 'The browser is out of space. Free some and try again.'],
 };
-export const explain = (error: unknown): [string, string] => TEXT[error instanceof Error ? error.message : ''] ?? ['حصلت مشكلة وما اتحفظش حاجة. جرّب تاني.', 'Something went wrong and nothing was saved. Try again.'];
+export const explain = (error: unknown): [string, string] => TEXT[error instanceof Error ? error.message : ''] ?? ['حصلت مشكلة. جرّب تاني.', 'Something went wrong. Try again.'];

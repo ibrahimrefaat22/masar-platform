@@ -66,6 +66,18 @@ describe('sign-in', () => {
     await b.ok('POST', '/api/sign-out');
     expect((await browser().send('GET', '/api/library', undefined, { cookie: copied.replace(/__Host-masar-r=[^;]*/, '') })).status).toBe(401);
   });
+  test('a new password closes sessions that are already open, but not the owner who set it', async () => {
+    const add = (extra: object) => owner().ok('POST', '/api/owner/staff', { login: 'new.pass', name: 'Sample person', role: 'instructor', active: true, ...extra });
+    await add({ password: PASSWORD });
+    const b = browser(); await b.signIn('new.pass');
+    expect((await b.send('GET', '/api/library')).status).toBe(200);
+    const list = await owner().ok('GET', '/api/owner/staff'), find = (login: string) => list.find((s: any) => s.login === login).id;
+    await add({ id: find('new.pass'), password: 'another-password' });
+    expect((await b.send('GET', '/api/library')).status).toBe(401);
+    expect((await b.signIn('new.pass', 'another-password')).status).toBe(200);
+    await owner().ok('POST', '/api/owner/staff', { id: find('owner'), name: 'Sample owner', role: 'owner', active: true, password: PASSWORD });
+    expect((await owner().send('GET', '/api/owner/staff')).status).toBe(200);
+  });
   test('too many attempts are slowed down', async () => {
     local.env.SIGN_IN_LIMIT = { limit: async () => ({ success: false }) };
     expect((await browser().signIn('owner')).status).toBe(429);
@@ -137,6 +149,16 @@ describe('changing content', () => {
     await local.daily();
     expect([forgotten, fresh, slides[0]!].map((f) => local.files.store.has(`f/${f.id}`))).toEqual([false, true, true]);
   });
+});
+
+test('the daily clean-up stops when the database knows none of the files', async () => {
+  const quiet = vi.spyOn(console, 'error').mockImplementation(() => {});
+  const names = Array.from({ length: 150 }, () => `f/${crypto.randomUUID()}`);
+  for (const n of names) await local.files.put(n, new ArrayBuffer(1), { metadata: { at: 0 } });
+  await local.daily();
+  expect(names.every((n) => local.files.store.has(n))).toBe(true);
+  expect(quiet).toHaveBeenCalled(); quiet.mockRestore();
+  names.forEach((n) => local.files.store.delete(n));
 });
 
 describe('owner pages', () => {

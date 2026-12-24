@@ -86,6 +86,15 @@ describe('changing content', () => {
 
   test('a lesson of another course cannot be reached through an assigned one', () => denied(as('supervisor', 'add_version', { course: 'bac-one', lesson: id['bac-two'], kind: 'slides', files: [image()] }), 'PT404'));
 
+  test('only the owner changes the pictures every visitor sees', async () => {
+    const add = (who: string) => as(who, 'add_version', { course: 'bac-one', lesson: null, kind: 'preview', files: [image()] });
+    await denied(add('supervisor'));
+    await add('owner'); await add('owner');
+    const [, old] = await as('owner', 'versions', { course: 'bac-one', lesson: null, kind: 'preview' });
+    await denied(as('supervisor', 'restore_version', { version: old.id }));
+    await as('owner', 'restore_version', { version: old.id });
+  });
+
   test('instructors change nothing', async () => {
     await denied(upload('instructor', 'bac-one'));
     for (const [fn, args] of [['staff_list', {}], ['owner_courses', {}], ['save_course', { course: { id: 'x1', type: 'bac', name_ar: 'x', name_en: 'x' } }]] as const) await denied(as('instructor', fn, args));

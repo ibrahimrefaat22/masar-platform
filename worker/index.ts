@@ -10,7 +10,7 @@ type Handler = (c: { env: Env; request: Request; session: Session; body: Body; w
 const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
 const uuid = (v: unknown) => { if (typeof v === 'string' && UUID.test(v)) return v; throw new Fail(400, 'bad_request'); };
 const text = (v: unknown, max = 200) => { if (typeof v === 'string' && v.length <= max) return v; throw new Fail(400, 'bad_request'); };
-const newPassword = (v: unknown) => { const p = text(v, 72); if (p.length < 10) throw new Fail(400, 'short_password'); return p; };
+const newPassword = (v: unknown) => { const p = text(v, 72); if (p.length < 10) throw new Fail(400, 'short_password'); if (new TextEncoder().encode(p).length > 72) throw new Fail(400, 'long_password'); return p; };
 const removeFiles = (env: Env, ids: string[]) => Promise.all(ids.map((id) => env.FILES.delete(fileKey(id))));
 
 const routes: Record<string, Handler> = {
@@ -28,7 +28,7 @@ const routes: Record<string, Handler> = {
     if (!me) { await signOut(env, tokens.access); session.end(); throw new Fail(401, 'wrong_sign_in'); }
     return me;
   },
-  'POST /api/sign-out': async ({ env, session }) => { if (session.token) await signOut(env, session.token); session.end(); return null; },
+  'POST /api/sign-out': async ({ env, session }) => { const token = session.token; session.end(); if (token) await signOut(env, token).catch(() => {}); return null; },
   'GET /api/me': async ({ session }) => { const me = await session.rpc('me'); if (!me) { session.end(); throw new Fail(401, 'signed_out'); } return me; },
 
   'GET /api/library': ({ session }) => session.rpc('library'),
@@ -66,8 +66,14 @@ const routes: Record<string, Handler> = {
     if (b.id) {
       const person = (await session.rpc<{ id: string; login: string }[]>('staff_list')).find((s) => s.id === b.id);
       if (!person) throw new Fail(404, 'no_person');
+      const mine = (await session.rpc<{ id: string }>('me')).id === person.id;
       await session.rpc('save_staff', { person: person.id, login: person.login, ...details });
-      if (password) await setPassword(env, person.id, password);
+      if (password) {
+        await setPassword(env, person.id, password).catch(() => { throw new Fail(502, 'password_unchanged'); });
+        // a new password ends every session of that account, so the owner's own session starts again
+        const tokens = mine ? await signIn(env, loginToEmail(person.login), password) : null;
+        if (tokens) session.start(tokens);
+      }
       return null;
     }
     const login = normalizeLogin(text(b.login));
@@ -136,13 +142,18 @@ async function handle(request: Request, env: Env, wait: (p: Promise<unknown>) =>
 /** Once a day: keeps the free database awake and removes files whose upload was never finished. */
 async function daily(env: Env) {
   await rpc(env, 'site_courses', {});
-  let cursor: string | undefined;
+  let cursor: string | undefined, seen = 0;
+  const unused: string[] = [];
   do {
     const page = await env.FILES.list({ prefix: 'f/', cursor });
     const old = page.keys.filter((k) => ((k.metadata as { at?: number } | undefined)?.at ?? 0) < Date.now() - 86_400_000).map((k) => k.name.slice(2)).filter((id) => UUID.test(id));
-    if (old.length) await removeFiles(env, await rpc<string[]>(env, 'unused_files', { ids: old }, undefined, env.SUPABASE_SECRET_KEY));
+    seen += old.length;
+    if (old.length) unused.push(...(await rpc<string[]>(env, 'unused_files', { ids: old }, undefined, env.SUPABASE_SECRET_KEY)));
     cursor = page.list_complete ? undefined : page.cursor;
   } while (cursor);
+  // an empty or wrong database would make every file look unused
+  if (unused.length > 100 && unused.length > seen / 2) return console.error('clean-up stopped: most files look unused', unused.length, seen);
+  await removeFiles(env, unused);
 }
 
 export default {
