@@ -179,9 +179,11 @@ const S=stage(pin,{signal});
  /* ---------- driving ---------- */
  let target=0, hold=9, s=ST[0], v=0, narrow=false, intro=CALM.matches?0:1, mx=0, my=0, sx=0, sy=0, lit=-1, lean=0, turn=0, roll=0, iris=null, W=1, H=1;
  S.onsize=(w,h)=>{ W=w; H=h; narrow=w/h<.95; cam.fov=narrow?40:34; }; addEventListener('pointermove',e=>{ mx=e.clientX/innerWidth-.5; my=e.clientY/innerHeight-.5; },{signal});
+ // set before the trigger: it reports at once when the page opens part of the way down
+ let loose=-1e9, last=-1e9, sum=0, used=false;
  G.registerPlugin(ScrollTrigger); const trigger=ScrollTrigger.create({trigger:trip,start:'top top',end:'bottom bottom',onUpdate:e=>{ if(!trip.offsetHeight) return; const i=Math.round(e.progress*(NS-1)); if(performance.now()-loose<220&&Math.abs(i-target)>1) goTo(target+Math.sign(i-target)); else want=i; }});
  // wheel and trackpad: one gesture is one station; a gesture made while the robot drives is remembered, the rest is ignored
- let loose=-1e9, last=-1e9, sum=0, used=false; const rested=()=>target===want&&!iris&&hold>.35;
+ const rested=()=>target===want&&!iris&&hold>.35;
  const step=k=>{ const i=clamp(want+k,0,NS-1); if(i===want) return false; goTo(i); return true; };
  addEventListener('wheel',e=>{ if(CALM.matches||e.ctrlKey||document.querySelector('dialog[open]')||Math.abs(e.deltaX)>Math.abs(e.deltaY)||!e.deltaY) return;
   const y=scrollY-trip.offsetTop, d=e.deltaY*(e.deltaMode===1?30:e.deltaMode===2?600:1), now=performance.now(); if(y<-2||y>max()+2) return;

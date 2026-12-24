@@ -71,3 +71,19 @@ test('preview pictures are open and an unknown course says so', async ({ page })
   await page.getByRole('link', { name: 'شوف الكورسات' }).click();
   await expect(page.locator('#courses')).toBeInViewport();
 });
+
+test('the 3D starts when the page opens part of the way down', async ({ page }) => {
+  test.slow();
+  const seen = problems(page);
+  await page.goto('/');
+  await page.locator('.pin canvas').waitFor();
+  await page.evaluate(() => scrollTo({ top: innerHeight * 3, behavior: 'instant' }));
+  await page.reload();
+  await page.locator('.pin canvas').waitFor();
+  await page.waitForTimeout(1500);
+  await expect(page.locator('body')).not.toHaveClass(/flat/);
+  await page.goto('/courses/python'); await page.goto('/#courses');
+  await page.locator('.scene canvas').waitFor();
+  await expect(page.locator('body')).not.toHaveClass(/flat/);
+  expect(seen).toEqual([]);
+});
