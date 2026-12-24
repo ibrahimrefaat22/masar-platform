@@ -22,9 +22,12 @@ const X=x=>(x-2)*1.5, Z=z=>(2-z)*1.5;
  S.onsize=(W,H)=>{ const a=W/H; cam.fov=28; const d=a<1.15?22.5/Math.max(a,.72):19.6; cam.position.set(-d*.36,d*.66,d*.72); cam.lookAt(0,.15,.55); };
  let mx=0,my=0, busy=false; addEventListener('pointermove',e=>{ mx=e.clientX/innerWidth-.5; my=e.clientY/innerHeight-.5; },{signal});
  hop=CALM.matches?0:1;
+ let before=0;
  S.tick=(dt,t)=>{
+  // the program runs in real time, so a slow device shows fewer pictures instead of a slower robot
+  const real=Math.min(t-before,.5); before=t;
   if(hop>0){ hop=Math.max(0,hop-dt*1.1); bot.position.y=.1+ease(hop)*7; if(!hop) jolt=1; }
-  if(moveTo){ moveTo.t=Math.min(1,moveTo.t+dt/(CALM.matches?.01:moveTo.dur)); const k=ease(moveTo.t); bot.position.x=moveTo.a[0]+(moveTo.b[0]-moveTo.a[0])*k; bot.position.z=moveTo.a[1]+(moveTo.b[1]-moveTo.a[1])*k; bot.rotation.y=moveTo.a[2]+(moveTo.b[2]-moveTo.a[2])*k; bot.body.rotation.x=moveTo.fwd?Math.sin(moveTo.t*Math.PI*2)*.09:0; if(moveTo.fwd) bot.wheels.forEach(w=>w.rotation.x+=dt*9); if(moveTo.t===1){ const f=moveTo.done; moveTo=null; f(); } }
+  if(moveTo){ moveTo.t=Math.min(1,moveTo.t+real/(CALM.matches?.01:moveTo.dur)); const k=ease(moveTo.t); bot.position.x=moveTo.a[0]+(moveTo.b[0]-moveTo.a[0])*k; bot.position.z=moveTo.a[1]+(moveTo.b[1]-moveTo.a[1])*k; bot.rotation.y=moveTo.a[2]+(moveTo.b[2]-moveTo.a[2])*k; bot.body.rotation.x=moveTo.fwd?Math.sin(moveTo.t*Math.PI*2)*.09:0; if(moveTo.fwd) bot.wheels.forEach(w=>w.rotation.x+=dt*9); if(moveTo.t===1){ const f=moveTo.done; moveTo=null; f(); } }
   jolt=Math.max(0,jolt-dt*2.2); bot.body.scale.y=1-Math.sin(jolt*Math.PI*2)*.1*jolt;
   if(party>0){ party=Math.max(0,party-dt*.55); const p=1-party; bot.position.y=.1+Math.abs(Math.sin(p*Math.PI*4))*.7*party; bot.arms.forEach((a,i)=>a.rotation.z=(i?1:-1)*2.6*Math.min(1,party*3)); bits.forEach((b,i)=>{ const an=i*2.4,v=1.3+(i%7)*.42; b.visible=party>0; b.position.set(flag.position.x+Math.cos(an)*v*p*2,1+(5.5+i%5)*p-9*p*p,flag.position.z+Math.sin(an)*v*p*2); b.rotation.set(p*9+i,p*7,i); }); }
   const calm=CALM.matches; if(!calm){ const back=busy?0:-Math.PI+R.d*Math.PI/2-.45, want=back+mx*.9; bot.head.rotation.y+=(want-bot.head.rotation.y)*dt*5; bot.head.rotation.x+=((my*.4)-bot.head.rotation.x)*dt*4; const bl=(t%4.2)<.13?.1:1; bot.eyes.forEach(e=>e.scale.y=bl); const a=cg.attributes.position; for(let i=0;i<a.count;i++){ const bx=base[i*3]; a.setZ(i,Math.sin(bx*5-t*4)*.09*bx); } a.needsUpdate=true; }
