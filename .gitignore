@@ -24,3 +24,8 @@ coverage/
 *.pdf
 *.sql.gz
 *.dump
+
+# Local work
+/dev/.data/
+/test-results/
+/playwright-report/

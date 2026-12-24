@@ -4,8 +4,8 @@ The working list. Update it with every commit. Resume from the first step that i
 
 | # | Step | Done when | State |
 |---|---|---|---|
-| 1 | Project setup | Type check, tests and build pass. Checks run on GitHub | Next |
-| 2 | Database | Migrations and access rules tested for every role, including a stopped account | |
+| 1 | Project setup | Type check, tests and build pass. Checks run on GitHub | Done |
+| 2 | Database | Migrations and access rules tested for every role, including a stopped account | Next |
 | 3 | Worker | Sign-in, sessions and protected files tested, including direct links without a session | |
 | 4 | Public website | Home page (3D road, robot game, age picker, courses), course pages, both languages | |
 | 5 | Instructor library | Any lesson in four choices. A missing file is shown and blocks nothing | |
