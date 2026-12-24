@@ -105,3 +105,11 @@ test('a number or code already in use is refused', async ({ page }) => {
   await page.getByRole('button', { name: 'احفظ الكورس' }).click();
   await expect(page.getByRole('alert')).toContainText('مستخدم لكورس تاني');
 });
+
+test('on a phone the editing panel comes into view under the bar', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 800 });
+  await signIn(page, 'owner');
+  await page.goto('/accounts');
+  await page.getByRole('button', { name: 'عدّل سوبرفايزر تجريبي' }).click();
+  await expect.poll(() => page.evaluate(() => { const title = document.querySelector('.side h2')!.getBoundingClientRect(), bar = document.querySelector('.abar')!.getBoundingClientRect(); return title.top >= bar.bottom && title.bottom < innerHeight; })).toBe(true);
+});

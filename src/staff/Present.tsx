@@ -57,6 +57,7 @@ export function Present() {
   if (!pictures) return <main className="pres"><div className="lone"><h1>{t('السلايدز مش محفوظة على الجهاز ده', 'The slides are not saved on this device')}</h1><p>{t('افتح صفحة الدرس والنت شغال، واستنى علامة "جاهزة".', 'Open the lesson page while online, and wait for "Ready".')}</p><Link className="btn lime" to="/lessons">{t('الدروس', 'Lessons')}</Link></div></main>;
   const previous = <Icon name={lang === 'en' ? 'prev' : 'next'} />, next = <Icon name={lang === 'en' ? 'next' : 'prev'} />;
   return <main className={`pres${quiet ? ' quiet' : ''}`} ref={box}>
+    <h1 className="vh">{t('وضع الشرح', 'Presenting')}</h1>
     <div className="stagew" onClick={() => go(at + 1)}>{pictures.map((src, i) => <img key={src} src={src} hidden={i !== at || black} alt={t(`سلايد ${i + 1} من ${all}`, `Slide ${i + 1} of ${all}`)} draggable={false} onContextMenu={(e) => e.preventDefault()} />)}</div>
     <div className="ctl">
       <button type="button" disabled={at === 0} onClick={() => go(at - 1)} aria-label={t('السلايد اللي فات', 'Previous slide')}>{previous}</button>

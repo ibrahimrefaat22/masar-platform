@@ -2,9 +2,40 @@
 
 A bilingual (Arabic / English) learning platform for Masar Academy, which teaches programming, robotics and Egyptian Baccalaureate programming to students aged 6 to 18.
 
-> **Status: planning complete, development not started.** The product requirements are approved. The technology is chosen. The next step is designing the home page.
+> **Status: stage 1 is built and tested locally. It is not online yet.** The first release waits for the hosting accounts and the real course details. Everything in the pictures is sample data.
 
-## What it will do
+![Home page: a robot drives along a road of courses](docs/images/home.jpg)
+
+| Choosing a lesson | Managing content |
+|---|---|
+| ![Lessons on a road](docs/images/lessons.jpg) | ![Table of lessons and their files](docs/images/content.jpg) |
+
+## Built in stage 1
+
+- **Public website:** a 3D road of courses, a small robot programming game, an age picker, and course pages with prices and a free preview. Without 3D it works as plain text.
+- **Teaching:** any lesson within four choices, full screen, keyboard and presenter remote. A lesson marked "ready" is taught to the end with the internet off.
+- **Content:** upload, check, replace and restore slides, homework, exams and answers, limited to assigned courses.
+- **Accounts:** the owner adds, stops and assigns people. Access ends on the next request.
+
+## Try it
+
+Needs Node 22 or later. No accounts or keys: the database and the hosting services run as local stand-ins with sample data.
+
+```bash
+npm install
+```
+
+```bash
+npm run dev
+```
+
+Open http://localhost:5180 and sign in as `owner`, `supervisor` or `instructor`. The sample password is printed in the terminal.
+
+`npm run check` runs the type check, the unit, database and API tests, and the build. `npm run test:e2e` runs the browser tests, including teaching without internet and an accessibility scan of every page in both languages. They need Google Chrome.
+
+How it works: [architecture](docs/ARCHITECTURE.md). Putting it online: [setup guide](docs/SETUP.md). Work so far: [progress](docs/PROGRESS.md).
+
+## The whole product
 
 - **Public website:** a light, distinctive 3D entrance, course pages with an age and type filter, free previews, and enquiries through WhatsApp.
 - **Teaching:** instructors open a session and present it full screen. Slides load in advance, so a lesson continues if the internet drops.
@@ -21,14 +52,14 @@ Owner, Admin, Supervisor, Instructor, Student and Parent, each with their own pe
 |---|---|---|
 | Discovery | Requirements interview and approved product requirements | Done |
 | Technical choices | Technology and hosting | Done |
-| Design | Home page design | Next |
-| Stage 1 | Public website and Baccalaureate sessions for instructors | Planned |
+| Design | First design of every stage 1 screen | Done, changes to come |
+| Stage 1 | Public website and Baccalaureate sessions for instructors | Built, waiting for release |
 | Stage 2 | Student and parent accounts, attendance, homework, dashboards | Planned |
 
-## Planned technology
+## Technology
 
 - **Interface:** React, TypeScript, Vite and React Router
-- **3D and motion:** Three.js, Motion, and GSAP on the home page
+- **3D and motion:** Three.js, and GSAP on the home page
 - **Hosting and content files:** Cloudflare Workers and KV
 - **Accounts and data:** Supabase (PostgreSQL)
 - **Testing:** Vitest and Playwright
@@ -52,6 +83,6 @@ No open-source license has been granted.
 
 <div dir="rtl">
 
-**منصة أكاديمية مسار:** موقع ومنصة تعليمية بالعربي والإنجليزي لكورسات البرمجة والروبوتكس وبرمجة البكالوريا المصرية. التخطيط خلص، والتطوير لسه ما بدأش.
+**منصة أكاديمية مسار:** موقع ومنصة تعليمية بالعربي والإنجليزي لكورسات البرمجة والروبوتكس وبرمجة البكالوريا المصرية. المرحلة الأولى اتبنت واتجربت على الجهاز، ولسه ما اتنشرتش.
 
 </div>

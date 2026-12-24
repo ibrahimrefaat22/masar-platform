@@ -26,7 +26,7 @@ export function CoursePage() {
       <div className="wrap">
         <dl className="facts">{facts.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
         {course.stops.length > 0 && <><h2>{t('هيمشي في إيه؟', 'What it covers')}</h2><ol className="road five">{course.stops.map((s, i) => <li key={i}><span className="dot">{i + 1}</span><b>{s[lang]}</b></li>)}</ol></>}
-        {course.preview.length > 0 && <><h2>{t('شوف قبل ما تشترك', 'See it before you join')}</h2><p className="mute">{t('كام سلايد من الكورس، من غير تسجيل.', 'A few slides from the course, no account needed.')}</p><div className="strip">{course.preview.map((p, i) => <img key={p} src={`/media/${p}`} alt={t(`سلايد ${i + 1} من كورس ${name}`, `Slide ${i + 1} of the ${name} course`)} width={1920} height={1080} loading="lazy" />)}</div></>}
+        {course.preview.length > 0 && <><h2>{t('شوف قبل ما تشترك', 'See it before you join')}</h2><p className="mute">{t('كام سلايد من الكورس، من غير تسجيل.', 'A few slides from the course, no account needed.')}</p><div className="strip" role="region" tabIndex={0} aria-label={t('سلايدز المعاينة', 'Preview slides')}>{course.preview.map((p, i) => <img key={p} src={`/media/${p}`} alt={t(`سلايد ${i + 1} من كورس ${name}`, `Slide ${i + 1} of the ${name} course`)} width={1920} height={1080} loading="lazy" />)}</div></>}
       </div>
     </main>
     <Footer />

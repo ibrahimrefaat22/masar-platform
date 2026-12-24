@@ -12,8 +12,8 @@ The working list. Update it with every commit. Resume from the first step that i
 | 6 | Presenting | Full screen, keyboard and remote, jump to a slide, a full lesson with the network off |  Done |
 | 7 | Content management | Upload, replace, restore, limited to assigned courses |  Done |
 | 8 | Accounts | Owner adds, stops and assigns. Stopping works on the next request |  Done |
-| 9 | Review | Independent security, accessibility and code review, findings fixed | Next |
-| 10 | Release notes | Setup guide for the owner, README and status updated | |
+| 9 | Review | Independent security, accessibility and code review, findings fixed | Done |
+| 10 | Release notes | Setup guide for the owner, README and status updated | Done |
 
 ## Rules while working
 
@@ -23,7 +23,9 @@ The working list. Update it with every commit. Resume from the first step that i
 
 ## Waiting for the owner
 
-- Cloudflare and Supabase accounts, then the first deployment.
+- Cloudflare and Supabase accounts, then the first deployment. Steps in `SETUP.md`. Nothing has run on the real services yet.
+- A test on a real phone, a presenter remote and the academy's screen.
+- The weekly encrypted backup (DEC-66), once the database exists.
 - Real prices, ages, session counts, course descriptions and the WhatsApp number.
 - Age picker scene: balloons, cake or growing robot. All three stay until one is chosen.
 - Design changes to the current look.
@@ -34,3 +36,5 @@ The working list. Update it with every commit. Resume from the first step that i
 - Compare the age picker scenes at `/?ideas`.
 - Student work, parent reviews and instructors (P1-07) have no content yet, so nothing is shown.
 - Security and code review findings are fixed, each important one with a test.
+- Exams and answers open in the browser's own PDF viewer, which can save a copy. Only staff can open them.
+- The Motion library is not installed: stage 1 needs no part of it. It can be added with stage 2.
