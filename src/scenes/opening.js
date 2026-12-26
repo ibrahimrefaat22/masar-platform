@@ -134,31 +134,41 @@ const FLIGHTS = { // when it lands, how long it flies, where it comes from, and 
   M: [.95, .85, [-15, 3, 3], [0, 0, 7]], a: [1.2, .9, [-3, 1.5, 17], [3, 4, 0]], s: [1.45, .9, [4, 9, -16], [-4, 3, 2]], a2: [1.7, .85, [9, 11, 2], [2, -3, -6]],
   r: [2.15, 1.35, [8.2, 0, 0], [0, 0, 0]], meem: [2.55, .7, [7, 11, 3], [3, 0, -5]], seen: [2.75, .75, [0, 13, -3], [6.3, 0, 0]], alef: [2.95, .75, [-5, 12, 4], [0, 3, 9]], reh: [3.15, .8, [-13, 6, 2], [0, -6, -4]],
 };
-function name(S, { host, at, gone, signal, onTold }) {
-  const { scene, cam } = S; lights(scene, { amb: .42, sun: 1, ground: 0x26361a, pos: [5, 10, 9], area: 9 }); scene.fog = new THREE.Fog('#0A0A0A', 26, 60);
-  const glow = new THREE.PointLight('#C8F55A', 26, 14); glow.position.set(0, 3.4, 3.4); scene.add(glow);
+// By day the black plate of the logo comes out of the floor and the letters land on it, because their colour cannot be read on a light page.
+const RISE = (1116 - BASE) * PX, DAY = '#E6EDDF';
+function name(S, { host, at, gone, signal, onTold }, night = false) {
+  const { scene, cam } = S; lights(scene, night ? { amb: .42, sun: 1, ground: 0x26361a, pos: [5, 10, 9], area: 9 } : { amb: .62, sun: .75, pos: [5, 11, 9], area: 10 }); scene.fog = new THREE.Fog(night ? '#0A0A0A' : DAY, 26, 60);
+  const glow = new THREE.PointLight('#C8F55A', night ? 26 : 5, 14); glow.position.set(0, 3.4, 3.4); scene.add(glow);
   const world = G(); scene.add(world); const face = new THREE.MeshBasicMaterial({ color: LOGO_COLOR, fog: false }), side = mat('#6F8A12', { roughness: .5 });
   const letters = Object.entries(LETTERS).map(([id, [outline, ...holes]]) => {
     const read = (path, text) => { const n = text.split(' ').map(Number); for (let i = 0; i < n.length; i += 2) path[i ? 'lineTo' : 'moveTo']((n[i] - LEFT) * PX, (BASE - n[i + 1]) * PX); path.closePath(); return path; };
     const shape = read(new THREE.Shape(), outline); holes.forEach((h) => shape.holes.push(read(new THREE.Path(), h)));
     const g = new THREE.ExtrudeGeometry(shape, { depth: .62, bevelEnabled: false }); g.computeBoundingBox(); const c = g.boundingBox.getCenter(new V()); g.translate(-c.x, -c.y, -c.z);
-    const o = new THREE.Mesh(g, [face, side]); o.castShadow = true; o.home = new V(c.x, c.y, 0); [o.land, o.fly, o.from, o.spin] = FLIGHTS[id]; o.id2 = id; o.hop = 0; o.done = false; world.add(o); return o;
+    const o = new THREE.Mesh(g, [face, side]); o.castShadow = true; o.home = new V(c.x, c.y, 0); [o.land, o.fly, o.from, o.spin] = FLIGHTS[id]; if (!night) o.from = [o.from[0], o.from[1], Math.abs(o.from[2])]; o.id2 = id; o.hop = 0; o.done = false; world.add(o); return o;
   });
   const bot = makeRobot({ body: '#FFFFFF', accent: '#5E9E1A' }); world.add(bot);
+  let plate; if (!night) {
+    const w = 2054 * PX, h = 1116 * PX, r = 180 * PX, x = -LEFT * PX, y = -RISE, s = new THREE.Shape(); s.moveTo(x + r, y); s.lineTo(x + w - r, y); s.absarc(x + w - r, y + r, r, -Math.PI / 2, 0); s.lineTo(x + w, y + h - r); s.absarc(x + w - r, y + h - r, r, 0, Math.PI / 2); s.lineTo(x + r, y + h); s.absarc(x + r, y + h - r, r, Math.PI / 2, Math.PI); s.lineTo(x, y + r); s.absarc(x + r, y + r, r, Math.PI, Math.PI * 1.5);
+    const g = new THREE.ExtrudeGeometry(s, { depth: .5, bevelEnabled: false, curveSegments: 20 }); g.translate(0, 0, -.83); plate = new THREE.Mesh(g, [new THREE.MeshBasicMaterial({ color: '#0A0A0A', fog: false }), mat('#34382F')]); plate.castShadow = true; world.add(plate);
+  }
   // the polished floor: the same name, upside down under a dark sheet
   const under = world.clone(true); under.scale.y = -1; scene.add(under); const real = [], copy = []; world.traverse((o) => real.push(o)); under.traverse((o) => { o.castShadow = o.receiveShadow = false; copy.push(o); });
-  const floor = new THREE.Mesh(new THREE.PlaneGeometry(160, 90), mat('#0A0A0A', { transparent: true, opacity: .86, roughness: .85 })); floor.rotation.x = -Math.PI / 2; floor.position.y = -.01; floor.receiveShadow = true; scene.add(floor);
+  if (plate) { // it is seen above the floor only, and its picture under it only
+    S.r.localClippingEnabled = true; const other = copy[real.indexOf(plate)], cut = (m, y) => { const c = m.clone(); c.clippingPlanes = [new THREE.Plane(new V(0, y, 0), 0)]; c.clipShadows = true; return c; }; other.material = plate.material.map((m) => cut(m, -1)); plate.material = plate.material.map((m) => cut(m, 1));
+    const shade = new THREE.Mesh(new THREE.PlaneGeometry(160, 90), new THREE.ShadowMaterial({ color: '#1F3310', opacity: .2 })); shade.rotation.x = -Math.PI / 2; shade.receiveShadow = true; shade.renderOrder = 2; scene.add(shade);
+  }
+  const floor = new THREE.Mesh(new THREE.PlaneGeometry(160, 90), night ? mat('#0A0A0A', { transparent: true, opacity: .86, roughness: .85 }) : new THREE.MeshBasicMaterial({ color: '#F8FAF5', transparent: true, opacity: .91 })); floor.rotation.x = -Math.PI / 2; floor.position.y = -.01; floor.receiveShadow = night; scene.add(floor);
   // sparks when a letter lands, and quiet dust far behind
-  const paint = [M.white, M.green, M.olive, M.lime], sparks = [...Array(72)].map((_, i) => { const o = mesh(rbox(.13, .13, .13, .025), paint[i % 4], 0, -9, 0, scene); o.v = new V(); o.life = 0; return o; }); let next = 0;
+  const paint = [night ? M.white : M.ink, M.green, M.olive, M.lime], sparks = [...Array(72)].map((_, i) => { const o = mesh(rbox(.13, .13, .13, .025), paint[i % 4], 0, -9, 0, scene); o.v = new V(); o.life = 0; return o; }); let next = 0;
   const burst = (x, y, z, n) => { for (let i = 0; i < n; i++) { const o = sparks[next++ % sparks.length], a = Math.random() * 6.28, f = 1.6 + Math.random() * 3.2; o.position.set(x, y, z); o.v.set(Math.cos(a) * f, 2.4 + Math.random() * 4, Math.sin(a) * f * .7 + 1); o.life = 1; } };
-  const far = [...Array(34)].map((_, i) => { const r = (n) => { const x = Math.sin((i + 1) * n) * 9973; return x - Math.floor(x); }, o = mesh(ball(.07), new THREE.MeshBasicMaterial({ color: i % 5 ? '#4B5146' : '#8FB53F', fog: false }), (r(3.1) - .5) * 30, r(5.7) * 11 + .4, -6 - r(7.3) * 12, scene); o.castShadow = false; o.scale.setScalar(.4 + r(9.1) * 1.1); o.y0 = o.position.y; o.k = r(2.3) * 6; return o; });
+  const far = [...Array(34)].map((_, i) => { const r = (n) => { const x = Math.sin((i + 1) * n) * 9973; return x - Math.floor(x); }, o = mesh(ball(.07), new THREE.MeshBasicMaterial({ color: i % 5 ? night ? '#4B5146' : '#C2CCB9' : '#8FB53F', fog: false }), (r(3.1) - .5) * 30, r(5.7) * 11 + .4, -6 - r(7.3) * 12, scene); o.castShadow = false; o.scale.setScalar(.4 + r(9.1) * 1.1); o.y0 = o.position.y; o.k = r(2.3) * 6; return o; });
   const calm = CALM.matches; let time = calm ? 20 : -.25, told = false, shake = 0, phone = false, W = 1, H = 1, was = -1, lit = false;
   const seat = new V((765 - LEFT) * PX, (BASE - 444) * PX, 0);
   const ray = new THREE.Raycaster(), hit = (e) => { const b = S.r.domElement.getBoundingClientRect(); ray.setFromCamera(new THREE.Vector2((e.clientX - b.left) / b.width * 2 - 1, 1 - (e.clientY - b.top) / b.height * 2), cam); return ray.intersectObjects([...letters, bot], true)[0]?.object; };
   let cheer = 0; host.addEventListener('click', (e) => { const o = hit(e); if (!o || calm || time < 4.6) return; if (letters.includes(o)) { if (!o.hop) { o.hop = 1; burst(o.home.x, o.home.y, .5, 5); } } else cheer = 1; }, { signal }); host.addEventListener('pointermove', (e) => { host.style.cursor = time > 4.6 && hit(e) ? 'pointer' : ''; }, { signal });
   S.onsize = (w, h) => { W = w; H = h; phone = w < 861; cam.fov = 30; };
   S.tick = (dt, t) => {
-    const away = gone(); time += dt; shake = Math.max(0, shake - dt * 4); cheer = Math.max(0, cheer - dt * .9); if (!told && time > 3.35) { told = true; onTold?.(); }
+    const away = gone(); time += dt; shake = Math.max(0, shake - dt * 4); const up = night ? 0 : RISE * ease(clamp((time - 3.3) / .7)); world.position.y = up; under.position.y = -up; if (plate) { const lift = Math.max(0, away * 1.25 - .1); plate.position.y = -5.4 * (1 - ease(clamp((time - .05) / .75))) + lift * lift * 5; plate.rotation.z = lift * .12; } cheer = Math.max(0, cheer - dt * .9); if (!told && time > 3.35) { told = true; onTold?.(); }
     const bump = clamp((time - 2.15) / .3); // the push of the robot goes through the whole name
     letters.forEach((o, i) => {
       const q = clamp((time - (o.land - o.fly)) / o.fly), push = o.id2 === 'r', k = push ? 1 - ease(q) : 1 - q * q * (1.6 - .6 * q), after = time - o.land; o.visible = q > 0;
@@ -167,25 +177,25 @@ function name(S, { host, at, gone, signal, onTold }) {
       if (after > 0 && after < 1) { const w = Math.exp(-after * 7) * Math.sin(after * 24); o.scale.set(1 + w * .05, 1 - w * .09, 1); o.position.y -= w * .07; } else o.scale.set(1, 1, 1);
       if (bump > 0 && bump < 1 && o.land < 2.15) o.position.x -= Math.sin(Math.PI * bump) * .16 * (.5 + i * .16);
       if (q === 1 && !o.done) { o.done = true; if (!calm) { shake = Math.min(1, shake + .55); burst(o.home.x, push ? .2 : Math.max(.1, o.home.y - .8), .5, push ? 10 : 7); } }
-      if (o.hop) { o.hop = Math.max(0, o.hop - dt * 1.25); o.position.y += Math.sin(Math.PI * o.hop) * .75; o.rotation.y = ease(o.hop) * Math.PI * 2; }
+      if (o.hop) { o.hop = Math.max(0, o.hop - dt * 1.25); o.position.y += Math.sin(Math.PI * o.hop) * .75; if (!night) o.position.z += Math.sin(Math.PI * o.hop) * 1.5; o.rotation.y = ease(o.hop) * Math.PI * 2; }
       const lift = Math.max(0, away * 1.25 - i * .03); o.position.y += lift * lift * 5; o.rotation.z += lift * (i % 2 ? .35 : -.35);
     });
     // the robot: pushes the last Latin letter in, looks at the name, then jumps to its place
     const r = letters[4], come = clamp((time - .8) / .3), jump = clamp((time - 3.3) / .75), settle = time - 4.05, idle = calm ? 1 : clamp(settle * 2);
     const px = time < 2.15 ? r.position.x + 1.28 : 5.35 - .12 * clamp((time - 2.15) * 5); bot.visible = come > 0;
-    const j = ease(jump) * .4 + jump * .6; bot.position.set(px + (seat.x - px) * j, seat.y * j + Math.sin(Math.PI * jump) * 3.1, .55 * (1 - j)); bot.scale.setScalar(1.12 - j * .22);
+    const j = ease(jump) * .4 + jump * .6; bot.position.set(px + (seat.x - px) * j, seat.y * j + Math.sin(Math.PI * jump) * 3.1, night ? .55 * (1 - j) : .55 - .2 * j + Math.sin(Math.PI * jump) * .5); bot.scale.setScalar(1.12 - j * .22);
     if (settle > 0 && settle < .6 && !calm) { const w = Math.exp(-settle * 8) * Math.sin(settle * 22); bot.scale.y *= 1 - w * .16; }
     const pushing = 1 - clamp((time - 2.15) * 4), face2 = jump > 0 ? ease(jump) : 0; bot.rotation.y = -1.45 * (1 - face2) + at.x * .4 * idle; bot.rotation.x = 0; bot.body.rotation.x = pushing * .2;
     bot.wheels.forEach((w) => { w.rotation.x = -bot.position.x * 3.2; }); const wave = calm ? 2.3 : 2.35 + Math.sin(t * 9) * .32, hello = clamp(Math.sin(t * .75 - 1) * 4) * idle, glad = Math.max(Math.sin(Math.PI * jump), Math.min(1, cheer * 2));
     bot.arms.forEach((a, n) => { a.rotation.x = -pushing * 1.35; a.rotation.z = (n ? 1 : -1) * (.16 + glad * 2.2) + (n ? hello * (wave - .2) * (1 - glad) : 0); }); bot.position.y += Math.abs(Math.sin(cheer * 9)) * cheer * .5;
     bot.head.rotation.set((jump ? 0 : clamp((time - 2.4) * 3) * -.35) + at.y * .3 * idle, at.x * .9 * idle, 0); bot.eyes.forEach((e) => { e.scale.y = t % 3.5 < .12 && !calm ? .1 : 1; });
-    if (settle > 0 && !bot.sat) { bot.sat = true; if (!calm) { shake = .7; burst(seat.x, seat.y + .1, .5, 10); letters.forEach((o) => { if (['alef', 'seen'].includes(o.id2)) o.land = time; }); } }
+    if (settle > 0 && !bot.sat) { bot.sat = true; if (!calm) { shake = .7; burst(seat.x, seat.y + .1 + up, .5, 10); letters.forEach((o) => { if (['alef', 'seen'].includes(o.id2)) o.land = time; }); } }
     sparks.forEach((o) => { if (o.life <= 0) { o.visible = false; return; } o.visible = true; o.life -= dt * .75; o.v.y -= dt * 13; o.position.addScaledVector(o.v, dt); if (o.position.y < .07) { o.position.y = .07; o.v.y *= -.38; o.v.x *= .7; o.v.z *= .7; } o.rotation.x += o.v.z * dt * 3; o.rotation.z -= o.v.x * dt * 3; o.scale.setScalar(Math.min(1, o.life * 2.5)); });
-    far.forEach((o) => { o.position.y = o.y0 + (calm ? 0 : Math.sin(t * .5 + o.k) * .35); o.rotation.set(o.k + t * .12, o.k * 2 + t * .16, 0); });
+    far.forEach((o) => { if (!night) o.visible = phone ? told ? o.position.y < 4 : true : !told || o.position.x < 1; /* never behind the words */ o.position.y = o.y0 + (calm ? 0 : Math.sin(t * .5 + o.k) * .35); o.rotation.set(o.k + t * .12, o.k * 2 + t * .16, 0); });
     world.rotation.y = under.rotation.y = calm ? 0 : at.x * .22 * idle; real.forEach((o, i) => { if (!i) return; const c = copy[i]; c.position.copy(o.position); c.quaternion.copy(o.quaternion); c.scale.copy(o.scale); c.visible = o.visible; });
     // first the name fills the screen, then it moves aside for the words
-    const a = calm ? 1 : ease(clamp((time - 2.95) / 1.15)), dist = phone ? 36 - a : 16.4 + a * 3.4, pan = phone && !calm ? 1.6 * (1 - ease(clamp((time - 2.35) / .7))) : 0, rough = shake * shake * .09; cam.setViewOffset(W, H, phone ? 0 : W * .2 * a, phone ? -H * .2 * a : 0, W, H); scene.fog.near = dist + 5; scene.fog.far = dist + 32;
-    cam.position.set(pan + at.x * 1.3 * a + Math.sin(time * 71) * rough, 2.5 - at.y * .5 + Math.sin(time * 83) * rough + (1 - a) * -.6, dist); cam.lookAt(pan, phone ? 2.3 : 2.35, 0);
+    const a = calm ? 1 : ease(clamp((time - 2.95) / 1.15)), dist = (phone ? (night ? 36 : 40) - a : (16.4 + a * (night ? 3.4 : 4.9)) * Math.max(1, 1.55 * H / W)), pan = phone && !calm ? 1.6 * (1 - ease(clamp((time - 2.35) / .7))) : 0, rough = shake * shake * .09; cam.setViewOffset(W, H, phone ? 0 : W * (night ? .2 : .213) * a, phone ? -H * .2 * a : 0, W, H); scene.fog.near = dist + 5; scene.fog.far = dist + 32;
+    cam.position.set(pan + at.x * 1.3 * a + Math.sin(time * 71) * rough, 2.5 - at.y * .5 + Math.sin(time * 83) * rough + (1 - a) * -.6, dist); cam.lookAt(pan, (phone ? 2.3 : 2.35) + up * .6, 0);
     if (away !== was) { was = away; host.parentElement.style.setProperty('--p', away.toFixed(3)); if (lit !== away > .36) { lit = !lit; document.body.classList.toggle('open-lit', lit); } }
   };
 }
@@ -194,7 +204,7 @@ export function mountOpening(host, { idea, wish, onTold, signal }) {
   const S = stage(host, { signal }), want = { x: 0, y: 0 }, at = { x: 0, y: 0 };
   addEventListener('pointermove', (e) => { if (e.pointerType !== 'mouse' || CALM.matches) return; want.x = e.clientX / innerWidth - .5; want.y = e.clientY / innerHeight - .5; }, { signal });
   const gone = () => CALM.matches ? 0 : clamp(scrollY / Math.max(1, host.offsetHeight)), kit = { host, signal, at, gone, wish, onTold };
-  const act = { letters: name, academy, workshop, wish: wishes }[idea](S, kit), tick = S.tick;
+  const act = { letters: name, night: (s, k) => name(s, k, true), academy, workshop, wish: wishes }[idea](S, kit), tick = S.tick;
   S.tick = (dt, t) => { at.x += (want.x - at.x) * Math.min(1, dt * 4); at.y += (want.y - at.y) * Math.min(1, dt * 4); tick(dt, t); };
   S.size();
   return { again: idea === 'workshop' ? act : () => {}, wish: idea === 'wish' ? act : () => {} };
