@@ -23,13 +23,23 @@ const grade = (name: string) => name.replace(/^(بكالوريا|Baccalaureate):
 /** So that a search finds a word however its letters are written. */
 const plain = (s: string) => s.toLowerCase().replace(/[\u064B-\u0652]/g, '').replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي').replace(/[٠-٩]/g, (d) => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d))).trim();
 
+/** The lesson that is open now: the last one taught, or the one after it when it was finished. */
+function nowIn(lessons: LessonLine[], recent = recentLessons()) {
+  const last = recent.find((r) => lessons.some((l) => l.id === r.id)), was = lessons.findIndex((l) => l.id === last?.id), over = !!last && last.slide >= last.all;
+  return { was, focus: was < 0 ? 0 : over && was + 1 < lessons.length ? was + 1 : was };
+}
+const newestOf = (courses: LibraryCourse[], recent = recentLessons()) => { const r = recent.find((r) => courses.some((c) => c.lessons.some((l) => l.id === r.id))); return courses.find((c) => c.lessons.some((l) => l.id === r?.id)) ?? courses[0]; };
+/** The slide the home page will open with. */
+export async function slideToTeach() {
+  const course = newestOf((await loadLibrary()).filter((c) => c.lessons.length)), lessons = course ? inOrder(course).filter((l) => l.files.slides) : [], lesson = lessons[nowIn(lessons).focus];
+  return lesson ? cover(lesson.id) : null;
+}
+
 function Today({ courses }: { courses: LibraryCourse[] }) {
   const { t, lang } = useLanguage(), me = useMe(), navigate = useNavigate(), [recent] = useState(recentLessons), slides = useSlideCount();
-  const newest = recent.find((r) => courses.some((c) => c.lessons.some((l) => l.id === r.id)));
-  const [courseId, setCourse] = useState(() => courses.find((c) => c.lessons.some((l) => l.id === newest?.id))?.id ?? courses[0]!.id), [picked, setPicked] = useState<string>();
+  const [courseId, setCourse] = useState(() => newestOf(courses, recent)!.id), [picked, setPicked] = useState<string>();
   const course = courses.find((c) => c.id === courseId) ?? courses[0]!, lessons = useMemo(() => inOrder(course).filter((l) => l.files.slides), [course]);
-  // the last lesson that was taught, or the one after it when it was finished
-  const last = recent.find((r) => lessons.some((l) => l.id === r.id)), was = lessons.findIndex((l) => l.id === last?.id), over = !!last && last.slide >= last.all, focus = was < 0 ? 0 : over && was + 1 < lessons.length ? was + 1 : was;
+  const { was, focus } = nowIn(lessons, recent);
   const chosen = lessons.find((l) => l.id === picked) ?? lessons[focus], first = Math.max(0, Math.min(focus - 1, lessons.length - 5)), path = lessons.slice(first, first + 5), stop = recent.find((r) => r.id === chosen?.id), resume = !!stop && stop.slide > 1 && stop.slide < stop.all;
   const picture = useRef<string | null>(null), [image, setImage] = useState<string | null>(null);
   const [host, board] = useScene(async (el, signal) => { const { mountBoard } = await import('../scenes/objects.js'); signal.throwIfAborted(); const b = mountBoard(el, { signal }); if (picture.current) b.show(picture.current); return b; });

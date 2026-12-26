@@ -1,7 +1,9 @@
 import { createContext, use, useCallback, useEffect, useState, type ReactNode } from 'react';
-import { Link, Navigate, NavLink, Route, Routes } from 'react-router';
+import { Link, Navigate, NavLink, Route, Routes, useSearchParams } from 'react-router';
 import { ApiError, forgetSeen, get, post } from '../api.ts';
+import { setHere } from '../here.ts';
 import { useLanguage } from '../i18n.tsx';
+import { Icon } from '../parts.tsx';
 import { Accounts } from './Accounts.tsx';
 import { Content } from './Content.tsx';
 import { CourseEditor } from './CourseEditor.tsx';
@@ -12,6 +14,7 @@ import { forgetLessons, startServiceWorker } from './offline.ts';
 import { Present } from './Present.tsx';
 import { forgetRecent } from './recent.ts';
 import { SignIn } from './SignIn.tsx';
+import { SignInIdeas } from './SignInIdeas.tsx';
 import type { Me } from './types.ts';
 
 const MeContext = createContext<Me | null>(null), ToastContext = createContext<(text: string) => void>(() => {});
@@ -35,33 +38,34 @@ function Bar({ onSignOut }: { onSignOut: () => void }) {
     <Link viewTransition to="/home"><img src="/logo.png" alt={t('مسار', 'Masar')} /></Link>
     <nav>{links.map(([to, label]) => <NavLink key={to} to={to} viewTransition>{label}</NavLink>)}</nav>
     <div className="who">{me ? <>{me.name}<small>{t(...ROLES[me.role] as unknown as [string, string])}</small></> : t('من غير نت', 'Offline')}</div>
+    <Link className="site" viewTransition to="/"><Icon name="site" /><span>{t('موقع مسار', 'Masar site')}</span></Link>
     <button type="button" lang={lang === 'en' ? 'ar' : 'en'} onClick={toggle}>{lang === 'en' ? 'عربي' : 'English'}</button>
     {me && <button type="button" onClick={onSignOut}>{t('خروج', 'Sign out')}</button>}
   </header>;
 }
 
 export default function Staff() {
-  const { t } = useLanguage();
+  const { t } = useLanguage(), ideas = useSearchParams()[0].has('ideas');
   // undefined: not known yet. null: signed out. 'offline': cannot ask now
   const [me, setMe] = useState<Me | null | 'offline' | undefined>(), [toast, setToast] = useState('');
-  const ask = useCallback(async () => { if (localStorage.getItem(LEAVING)) { setMe(null); return finishSignOut(); } return get<Me>('me').then(setMe, (e: ApiError) => { if (e.status !== 401) setMe((now) => (now && now !== 'offline' ? now : 'offline')); }); }, []);
+  const ask = useCallback(async () => { if (localStorage.getItem(LEAVING)) { setMe(null); return finishSignOut(); } return get<Me>('me').then((person) => { setHere(true); setMe(person); }, (e: ApiError) => { if (e.status !== 401) setMe((now) => (now && now !== 'offline' ? now : 'offline')); }); }, []);
   useEffect(() => {
     startServiceWorker();
     document.title = t('مسار للمهندسين', 'Masar for instructors');
-    const out = () => { setMe(null); void forgetAll(); };
+    const out = () => { setHere(false); setMe(null); void forgetAll(); };
     addEventListener('signed-out', out); addEventListener('online', ask); void ask();
     return () => { removeEventListener('signed-out', out); removeEventListener('online', ask); };
   }, [ask, t]);
   useEffect(() => { if (!toast) return; const id = setTimeout(() => setToast(''), 4000); return () => clearTimeout(id); }, [toast]);
-  const signOut = async () => { localStorage.setItem(LEAVING, '1'); setMe(null); await forgetAll().catch(() => {}); await finishSignOut(); };
-  const signedInAs = (person: Me) => { localStorage.removeItem(LEAVING); setMe(person); };
+  const signOut = async () => { localStorage.setItem(LEAVING, '1'); setHere(false); setMe(null); await forgetAll().catch(() => {}); await finishSignOut(); };
+  const signedInAs = (person: Me) => { localStorage.removeItem(LEAVING); setHere(true); setMe(person); };
 
   if (me === undefined) return <main className="app"><p className="wrap lone" role="status">{t('لحظة واحدة…', 'One moment…')}</p></main>;
   const signedIn = me !== null, person = me === 'offline' ? null : me;
   const page = (content: ReactNode, allowed = true) => !signedIn ? <Navigate to="/sign-in" replace /> : allowed ? <><Bar onSignOut={signOut} /><main className="scr">{content}</main></> : <Navigate to="/lessons" replace />;
   return <MeContext value={person}><ToastContext value={setToast}><div className="app">
     <Routes>
-      <Route path="/sign-in" element={signedIn && person ? <Navigate to="/home" replace /> : <SignIn onDone={signedInAs} />} />
+      <Route path="/sign-in" element={ideas ? <SignInIdeas onDone={signedInAs} /> : signedIn && person ? <Navigate to="/home" replace /> : <SignIn onDone={signedInAs} />} />
       <Route path="/home" element={page(<Home />)} />
       <Route path="/lessons" element={page(<Library />)} />
       <Route path="/lessons/:id" element={page(<LessonPage />)} />

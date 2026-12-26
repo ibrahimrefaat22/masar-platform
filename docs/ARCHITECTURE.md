@@ -37,6 +37,7 @@ Cloudflare Worker ── static files of the app
 | Slide quality | Stored as WebP at 95%, up to 4K wide. While presenting, WebGL enlarges the slide to the exact pixels of the screen with AMD FSR 1.0. Without WebGL the browser enlarges it | The original slides are 1920 pixels wide and most screens are wider, so plain stretching looks soft |
 | Changing slides | Slides are stacked and cross-fade. The slides beside the current one are drawn in advance | A change starts at once |
 | Home after sign-in | The last slide of each lesson is remembered on the device only, and removed on sign-out | The teacher continues in one click, with nothing new stored on the server |
+| Buttons on the public pages | A mark on the device says that someone is signed in, and only changes the button to "My page" | Visitors cause no extra request, and protected pages still ask the server |
 | Movement | CSS and the browser's View Transitions. No library added. Off when the person asks for reduced motion | Light, and the site still works in a browser without it |
 | Homework | The student homework file is the only download for instructors | Approved rule |
 | Answer keys | Opened from the lesson page. The presenting screen never receives their ids | Nothing to leak onto the projector |

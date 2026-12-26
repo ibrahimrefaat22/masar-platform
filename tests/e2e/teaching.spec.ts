@@ -40,6 +40,30 @@ test('the home page continues from the slide where the teacher stopped, and find
   await expect(page.getByRole('heading', { level: 1 })).toContainText('13-12');
 });
 
+test('the public site opens without signing out, and leads back', async ({ page }) => {
+  await signIn(page, 'instructor');
+  await page.getByRole('link', { name: 'موقع مسار' }).click();
+  await expect(page).toHaveURL(/:\d+\/$/);
+  await expect(page.getByRole('link', { name: 'دخول المهندسين' })).toHaveCount(0);
+  await page.getByRole('link', { name: 'صفحتي', exact: true }).click();
+  await expect(page).toHaveURL(/\/home$/);
+  await page.getByRole('button', { name: 'خروج' }).click();
+  await expect(page).toHaveURL(/\/sign-in$/);
+  await page.goto('/');
+  await expect(page.getByRole('link', { name: 'دخول المهندسين' })).toHaveCount(1);
+  await expect(page.getByRole('link', { name: 'صفحتي', exact: true })).toHaveCount(0);
+});
+
+for (const idea of [1, 2, 3]) test(`sign-in idea ${idea} refuses a wrong password and opens the home page with the right one`, async ({ page }) => {
+  await page.goto(`/sign-in?ideas=${idea}`);
+  await page.getByLabel('رقم الموبايل أو اسم المستخدم').fill('instructor');
+  await page.getByLabel('الباسورد', { exact: true }).fill('not-the-password'); await page.keyboard.press('Enter');
+  await expect(page.getByRole('alert')).toBeVisible();
+  await page.getByLabel('الباسورد', { exact: true }).fill(SAMPLE_PASSWORD); await page.keyboard.press('Enter');
+  await expect(page).toHaveURL(/\/home$/);
+  await expect(page.getByRole('heading', { level: 1 })).toContainText('نشرح درس');
+});
+
 test('slides cross over, fill the screen, and the controls step aside', async ({ page }) => {
   await page.setViewportSize({ width: 1920, height: 1080 });
   await signIn(page, 'instructor');
