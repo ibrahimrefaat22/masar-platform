@@ -160,6 +160,69 @@ test('keyboard, remote and jump to a number', async ({ page }) => {
   await page.keyboard.press('b'); await slide(page, 13, 13);
 });
 
+test('the lesson page shows any slide, starts from it, and leads to the lessons beside it', async ({ page }) => {
+  await signIn(page, 'instructor');
+  await openLesson(page, '3-2');
+  const film = page.getByRole('list', { name: 'سلايدز الدرس' });
+  await expect(film.getByRole('button')).toHaveCount(11);
+  await expect(film.locator('canvas').first()).toHaveAttribute('width', '400');
+  await film.getByRole('button', { name: 'سلايد 5', exact: true }).click();
+  await expect(page.getByRole('img', { name: 'هنبدأ من سلايد 5' })).toBeVisible();
+  await page.getByRole('button', { name: 'اشرح من سلايد 5' }).click();
+  await slide(page, 5, 11);
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('button', { name: 'كمّل من سلايد 5' })).toBeEnabled();
+  await expect(page.getByRole('button', { name: 'من الأول' })).toBeEnabled();
+  await page.getByRole('navigation', { name: 'الدروس اللي جنبه' }).getByRole('link', { name: 'درس 3-3' }).click();
+  await expect(page.getByRole('heading', { level: 1 })).toContainText('3-3');
+  await expect(page.getByRole('button', { name: 'ابدأ الشرح' })).toBeEnabled();
+});
+
+test('all the slides at once, the pointer, and the end of the lesson', async ({ page }) => {
+  await signIn(page, 'instructor');
+  await openLesson(page, '3-2');
+  await page.getByRole('button', { name: 'ابدأ الشرح' }).click();
+  await slide(page, 1, 11);
+  await page.keyboard.press('g');
+  const every = page.getByRole('dialog', { name: 'كل السلايدز' });
+  await expect(every.getByRole('button', { name: /روح لسلايد/ })).toHaveCount(11);
+  await page.keyboard.press('ArrowLeft'); await page.keyboard.press('Enter');
+  await expect(every).toHaveCount(0); await slide(page, 2, 11);
+  await page.keyboard.press('g'); await every.getByRole('button', { name: 'روح لسلايد 9' }).click(); await slide(page, 9, 11);
+  // closing it does not leave the lesson
+  await page.keyboard.press('g'); await expect(every).toBeVisible(); await page.keyboard.press('Escape'); await expect(every).toHaveCount(0); await slide(page, 9, 11);
+  await page.keyboard.press('l'); await page.mouse.move(300, 200); await page.mouse.move(400, 250);
+  await expect(page.locator('.spot')).toHaveCSS('opacity', '1');
+  expect(await page.locator('.spot').evaluate((e) => { const r = e.getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2].map(Math.round); })).toEqual([400, 250]);
+  await expect(page.locator('.ctl')).toHaveCSS('opacity', '0', { timeout: 6000 });
+  await page.keyboard.press('l'); await expect(page.locator('.spot')).toBeHidden();
+  await page.keyboard.press('End'); await slide(page, 11, 11);
+  await page.mouse.move(500, 300); await page.getByRole('button', { name: 'خلّصنا' }).click();
+  await expect(page).toHaveURL(/\/lessons\//);
+  await expect(page.getByText('خلّصته قبل كده')).toBeVisible();
+});
+
+test('a finger moves the slides, and a tap goes on', async ({ browser }) => {
+  const page = await (await browser.newContext({ viewport: { width: 800, height: 400 }, isMobile: true, hasTouch: true })).newPage();
+  await signIn(page, 'instructor');
+  await openLesson(page, '3-2');
+  await page.getByRole('button', { name: 'ابدأ الشرح' }).tap();
+  await slide(page, 1, 11);
+  const finger = await page.context().newCDPSession(page), swipe = async (from: number, to: number) => {
+    await finger.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: from, y: 150 }] });
+    for (const x of [from + (to - from) / 2, to]) await finger.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x, y: 152 }] });
+    await finger.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  };
+  // the page takes no touch while it is still opening
+  await page.evaluate(() => Promise.allSettled(document.getAnimations().map((a) => a.finished)));
+  // in Arabic the next slide comes from the left
+  await swipe(300, 500); await slide(page, 2, 11);
+  await swipe(300, 500); await slide(page, 3, 11);
+  await swipe(500, 300); await slide(page, 2, 11);
+  await page.locator('.stagew').tap({ position: { x: 400, y: 150 } }); await slide(page, 3, 11);
+  await page.context().close();
+});
+
 test('nothing about answers reaches the presenting screen', async ({ page }) => {
   await signIn(page, 'instructor');
   await openLesson(page, '1-1');

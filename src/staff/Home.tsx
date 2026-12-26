@@ -8,6 +8,7 @@ import { Kept, loadLibrary } from './Library.tsx';
 import { explain } from './messages.ts';
 import { lessonCode, useRowName, useSlideCount, useUnitName } from './picks.tsx';
 import { recentLessons } from './recent.ts';
+import { fillScreen } from './show.tsx';
 import { useMe } from './Staff.tsx';
 import type { Lesson, LessonLine, LibraryCourse } from './types.ts';
 
@@ -39,7 +40,7 @@ function Today({ courses }: { courses: LibraryCourse[] }) {
   const picture = useRef<string | null>(null), [image, setImage] = useState<string | null>(null);
   const [host, board] = useScene(async (el, signal) => { const { mountBoard } = await import('../scenes/objects.js'); signal.throwIfAborted(); const b = mountBoard(el, { signal }); if (picture.current) b.show(picture.current); return b; });
   useEffect(() => { let gone = false; if (chosen) void cover(chosen.id).then((url) => { if (gone) return; picture.current = url; setImage(url); board.current?.show(url); }); return () => { gone = true; }; }, [chosen, board]);
-  const teach = () => { document.documentElement.requestFullscreen?.().catch(() => {}); navigate(`/teach/${chosen!.id}${resume ? `?slide=${stop!.slide}` : ''}`, { viewTransition: true }); };
+  const teach = () => { fillScreen(); navigate(`/teach/${chosen!.id}${resume ? `?slide=${stop!.slide}` : ''}`, { viewTransition: true }); };
   const hour = new Date().getHours(), code = chosen && lessonCode(chosen);
   return <section className="today">
     <div className="now">

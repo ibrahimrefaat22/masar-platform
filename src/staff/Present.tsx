@@ -4,6 +4,7 @@ import { useLanguage } from '../i18n.tsx';
 import { Icon } from '../parts.tsx';
 import { keepLesson, openKept } from './offline.ts';
 import { remember } from './recent.ts';
+import { fillScreen, Thumb } from './show.tsx';
 import { enlarge } from './sharpen.ts';
 
 const loaded = (picture: HTMLImageElement) => picture.decode().then(() => true, () => false);
@@ -50,11 +51,27 @@ function Slide({ src, alt, on, near, onEdge }: { src: string; alt: string; on: b
   return <div className={`sl${on ? ' on' : ''}`}><img ref={picture} src={src} alt={alt} draggable={false} onContextMenu={(e) => e.preventDefault()} /><canvas ref={sharp} aria-hidden="true" hidden /></div>;
 }
 
+/** Every slide at once, to jump to one of them. */
+function AllSlides({ blobs, at, onPick, onClose }: { blobs: Blob[]; at: number; onPick: (n: number) => void; onClose: () => void }) {
+  const { t, lang } = useLanguage(), box = useRef<HTMLDialogElement>(null);
+  useEffect(() => { const d = box.current!; d.showModal(); d.querySelector<HTMLElement>('[aria-current]')?.focus(); }, []);
+  const move = (e: React.KeyboardEvent) => {
+    const all = [...box.current!.querySelectorAll<HTMLElement>('li button')], now = all.indexOf(document.activeElement as HTMLElement), wide = all.filter((b) => b.offsetTop === all[0]!.offsetTop).length;
+    const step = { [lang === 'en' ? 'ArrowRight' : 'ArrowLeft']: 1, [lang === 'en' ? 'ArrowLeft' : 'ArrowRight']: -1, ArrowDown: wide, ArrowUp: -wide, PageDown: 1, PageUp: -1 }[e.key];
+    if (step) { e.preventDefault(); all[Math.max(0, Math.min(all.length - 1, now + step))]?.focus(); } else if (e.key === 'g' || e.key === 'G') onClose();
+  };
+  return <dialog className="allof" ref={box} aria-label={t('كل السلايدز', 'All slides')} onKeyDown={move} onClose={onClose}>
+    <header><h2>{t('كل السلايدز', 'All slides')}</h2><button type="button" className="btn line" onClick={onClose}><Icon name="close" />{t('اقفل', 'Close')}</button></header>
+    <ol>{blobs.map((b, i) => <li key={i}><button type="button" aria-current={i === at || undefined} aria-label={t(`روح لسلايد ${i + 1}`, `Go to slide ${i + 1}`)} onClick={() => onPick(i)}><Thumb picture={b} /><span aria-hidden="true">{i + 1}</span></button></li>)}</ol>
+    <p className="keys"><span><kbd>G</kbd>{t('كل السلايدز', 'All slides')}</span><span><kbd>L</kbd>{t('المؤشر', 'Pointer')}</span><span><kbd>B</kbd>{t('شاشة سودا', 'Black screen')}</span><span><kbd>Esc</kbd>{t('خروج', 'Exit')}</span></p>
+  </dialog>;
+}
+
 /** Slides only. Homework, exams and answers are not loaded or linked here. */
 export function Present() {
   const { id = '' } = useParams(), [params] = useSearchParams(), { t, lang } = useLanguage(), navigate = useNavigate();
-  const [pictures, setPictures] = useState<string[] | null>(), [at, setAt] = useState(0), [black, setBlack] = useState(false), [quiet, setQuiet] = useState(false), [field, setField] = useState('1'), [edge, setEdge] = useState<string>();
-  const bar = useRef<HTMLDivElement>(null), from = useRef(Number(params.get('slide')) || 1), all = pictures?.length ?? 0;
+  const [pictures, setPictures] = useState<string[] | null>(), [blobs, setBlobs] = useState<Blob[]>([]), [every, setEvery] = useState(false), [pointing, setPointing] = useState(false), [at, setAt] = useState(0), [black, setBlack] = useState(false), [quiet, setQuiet] = useState(false), [field, setField] = useState('1'), [edge, setEdge] = useState<string>();
+  const bar = useRef<HTMLDivElement>(null), spot = useRef<HTMLDivElement>(null), touch = useRef<{ x: number; y: number }>(null), swiped = useRef(false), from = useRef(Number(params.get('slide')) || 1), all = pictures?.length ?? 0;
 
   useEffect(() => {
     let urls: string[] = [], gone = false;
@@ -63,6 +80,7 @@ export function Present() {
       const kept = (await openKept(id)) ?? (await keepLesson(id, () => {}).then(() => openKept(id), () => null));
       if (gone) return;
       urls = kept?.pictures.map((p) => URL.createObjectURL(p)) ?? [];
+      setBlobs(kept?.pictures ?? []);
       setAt(Math.max(0, Math.min(urls.length, from.current) - 1));
       setPictures(urls.length ? urls : null);
     })().catch(() => { if (!gone) setPictures(null); });
@@ -79,12 +97,13 @@ export function Present() {
     // presenter remotes send Page Up, Page Down and B or a full stop
     const forward = lang === 'en' ? 'ArrowRight' : 'ArrowLeft', back = lang === 'en' ? 'ArrowLeft' : 'ArrowRight';
     const key = (e: KeyboardEvent) => {
-      if (e.metaKey || e.ctrlKey || e.altKey || e.target instanceof HTMLInputElement) return;
+      if (e.metaKey || e.ctrlKey || e.altKey || e.target instanceof HTMLInputElement || document.querySelector('dialog[open]')) return;
       const onButton = e.target instanceof HTMLButtonElement;
       if (e.key === forward || e.key === 'PageDown' || e.key === 'ArrowDown' || (!onButton && (e.key === ' ' || e.key === 'Enter'))) go(at + 1);
       else if (e.key === back || e.key === 'PageUp' || e.key === 'ArrowUp' || e.key === 'Backspace') go(at - 1);
       else if (e.key === 'Home') go(0); else if (e.key === 'End') go(all - 1);
       else if (e.key === 'b' || e.key === 'B' || e.key === '.') setBlack((b) => !b);
+      else if (e.key === 'g' || e.key === 'G') setEvery(true); else if (e.key === 'l' || e.key === 'L') setPointing((p) => !p);
       else if (e.key === 'Escape') leave(); else return;
       e.preventDefault();
     };
@@ -95,27 +114,46 @@ export function Present() {
   useEffect(() => {
     // the controls step aside when the mouse rests, and the screen stays awake
     let timer = 0, lock: WakeLockSentinel | undefined;
-    const move = () => { setQuiet(false); clearTimeout(timer); timer = window.setTimeout(() => { if (bar.current?.matches(':hover')) move(); else setQuiet(true); }, 2200); };
+    const move = (e?: Event) => {
+      // while the pointer is on, only the bottom of the screen brings the controls
+      if (e?.type === 'pointermove' && (e as PointerEvent).clientY < innerHeight - 150 && document.querySelector('.pointing')) return;
+      setQuiet(false); clearTimeout(timer); timer = window.setTimeout(() => { if (bar.current?.matches(':hover')) move(); else setQuiet(true); }, 2200); };
     const awake = () => { if (document.visibilityState === 'visible') navigator.wakeLock?.request('screen').then((l) => { lock = l; }).catch(() => {}); };
     move(); awake();
     addEventListener('pointermove', move); addEventListener('pointerdown', move); document.addEventListener('fullscreenchange', move); document.addEventListener('visibilitychange', awake);
     return () => { clearTimeout(timer); removeEventListener('pointermove', move); removeEventListener('pointerdown', move); document.removeEventListener('fullscreenchange', move); document.removeEventListener('visibilitychange', awake); void lock?.release(); };
   }, []);
 
+  useEffect(() => {
+    if (!pointing) return;
+    const dot = spot.current!, follow = (e: PointerEvent) => { dot.classList.add('seen'); dot.style.transform = `translate(${e.clientX}px,${e.clientY}px)`; };
+    addEventListener('pointermove', follow); return () => { removeEventListener('pointermove', follow); dot.classList.remove('seen'); };
+  }, [pointing]);
+  // a finger moves the slides as on a phone: the next one comes from its own side
+  const lift = (e: React.PointerEvent) => {
+    const a = touch.current; touch.current = null; if (!a) return;
+    const x = e.clientX - a.x, y = e.clientY - a.y; if (Math.abs(x) < 50 || Math.abs(x) < Math.abs(y) * 1.4) return;
+    swiped.current = true; setTimeout(() => { swiped.current = false; }, 60); go(at + ((x < 0) === (lang === 'en') ? 1 : -1));
+  };
+
   if (pictures === undefined) return <main className="pres"><p className="lone" role="status">{t('بنفتح السلايدز…', 'Opening the slides…')}</p></main>;
   if (!pictures) return <main className="pres"><div className="lone"><h1>{t('السلايدز مش محفوظة على الجهاز ده', 'The slides are not saved on this device')}</h1><p>{t('افتح صفحة الدرس والنت شغال، واستنى علامة "جاهزة".', 'Open the lesson page while online, and wait for "Ready".')}</p><Link className="btn" to="/lessons">{t('الدروس', 'Lessons')}</Link></div></main>;
   const previous = <Icon name={lang === 'en' ? 'prev' : 'next'} />, next = <Icon name={lang === 'en' ? 'next' : 'prev'} />;
-  return <main className={`pres${quiet ? ' quiet' : ''}${black ? ' black' : ''}`} style={{ '--edge': edge } as React.CSSProperties}>
+  return <main className={`pres${quiet ? ' quiet' : ''}${black ? ' black' : ''}${pointing ? ' pointing' : ''}`} style={{ '--edge': edge } as React.CSSProperties}>
     <h1 className="vh">{t('وضع الشرح', 'Presenting')}</h1>
-    <div className="stagew" onClick={() => go(at + 1)}>{pictures.map((src, i) => <Slide key={src} src={src} on={i === at && !black} near={Math.abs(i - at) < 2} onEdge={setEdge} alt={t(`سلايد ${i + 1} من ${all}`, `Slide ${i + 1} of ${all}`)} />)}</div>
+    <div className="stagew" onClick={() => { if (!swiped.current) go(at + 1); }} onPointerDown={(e) => { touch.current = e.pointerType === 'touch' && e.isPrimary ? { x: e.clientX, y: e.clientY } : null; }} onPointerUp={lift} onPointerCancel={() => { touch.current = null; }}>{pictures.map((src, i) => <Slide key={src} src={src} on={i === at && !black} near={Math.abs(i - at) < 2} onEdge={setEdge} alt={t(`سلايد ${i + 1} من ${all}`, `Slide ${i + 1} of ${all}`)} />)}</div>
     <div className="ctl" ref={bar}>
       <button type="button" disabled={at === 0} onClick={() => go(at - 1)} aria-label={t('السلايد اللي فات', 'Previous slide')}>{previous}</button>
       <label><input inputMode="numeric" value={field} aria-label={t('رقم السلايد', 'Slide number')} onFocus={(e) => e.target.select()} onChange={(e) => setField(e.target.value)} onBlur={() => setField(String(at + 1))} onKeyDown={(e) => { if (e.key === 'Enter') { const n = parseInt(field, 10); if (n) go(n - 1); e.currentTarget.blur(); } else if (e.key === 'Escape') e.currentTarget.blur(); }} /> {t('من', 'of')} {all}</label>
       <button type="button" disabled={at === all - 1} onClick={() => go(at + 1)} aria-label={t('السلايد الجاي', 'Next slide')}>{next}</button>
       <i className="cut" />
-      <button type="button" onClick={() => (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()).catch(() => {})} aria-label={t('شاشة كاملة', 'Full screen')}><Icon name="full" /></button>
-      <button type="button" onClick={leave}>{t('خروج', 'Exit')}</button>
+      <button type="button" onClick={() => setEvery(true)} aria-label={t('كل السلايدز', 'All slides')} title="G"><Icon name="grid" /></button>
+      <button type="button" className="points" aria-pressed={pointing} onClick={(e) => { setPointing((p) => !p); if (e.detail) e.currentTarget.blur(); }} aria-label={t('المؤشر', 'Pointer')} title="L"><Icon name="point" /></button>
+      <button type="button" onClick={() => { if (document.fullscreenElement) void document.exitFullscreen(); else fillScreen(); }} aria-label={t('شاشة كاملة', 'Full screen')}><Icon name="full" /></button>
+      <button type="button" className={at === all - 1 ? 'done' : ''} onClick={leave}>{at === all - 1 ? t('خلّصنا', 'Finish') : t('خروج', 'Exit')}</button>
     </div>
+    <div className="spot" ref={spot} hidden={!pointing || black} />
+    {every && <AllSlides blobs={blobs} at={at} onPick={(n) => { setEvery(false); go(n); }} onClose={() => setEvery(false)} />}
     <div className="pg"><i style={{ scale: `${(at + 1) / all} 1` }} /></div>
   </main>;
 }

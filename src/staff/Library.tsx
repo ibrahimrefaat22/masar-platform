@@ -8,6 +8,7 @@ import { explain } from './messages.ts';
 import { keptLessons } from './offline.ts';
 import { GradeAndTerm, lessonCode, usePicks, useRowName, useSlideCount, useUnitName } from './picks.tsx';
 import { recentLessons } from './recent.ts';
+import { fillScreen } from './show.tsx';
 import type { LessonLine, LibraryCourse, Shown } from './types.ts';
 
 export const loadLibrary = () => get<LibraryCourse[]>('library');
@@ -37,7 +38,7 @@ function Lessons({ courses }: { courses: LibraryCourse[] }) {
   const picks = usePicks(courses, mine && now && { course: mine.id, term: now.term, unit: now.unit }), { course, term, inTerm, units, unit, set } = picks;
   const here = inTerm.filter((l) => l.unit === unit), lessons = here.filter((l) => l.sort === 'lesson'), papers = here.filter((l) => l.sort !== 'lesson'), name = unitName(course.unit);
   useEffect(() => { keptLessons().then((all) => setKept(all.map((l) => l.id)), () => {}); }, []);
-  const teach = (l: LessonLine, from: number) => { document.documentElement.requestFullscreen?.().catch(() => {}); navigate(`/teach/${l.id}${from > 1 ? `?slide=${from}` : ''}`, { viewTransition: true }); };
+  const teach = (l: LessonLine, from: number) => { fillScreen(); navigate(`/teach/${l.id}${from > 1 ? `?slide=${from}` : ''}`, { viewTransition: true }); };
   return <div className="wrap wide">
     <div className="hd"><h1>{t('هتشرح إيه النهارده؟', 'What are you teaching today?')}</h1><Find courses={courses} quick /></div>
     <GradeAndTerm courses={courses} picks={picks} />
