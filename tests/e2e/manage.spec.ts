@@ -110,8 +110,13 @@ test('the owner adds an account, stops it and starts it again', async ({ page, b
   await page.getByRole('button', { name: 'حساب جديد' }).click();
   await page.getByLabel('الاسم', { exact: true }).fill('مهندس تجربة');
   await page.getByLabel('رقم الموبايل أو اسم المستخدم').fill('01000000077');
+  await page.getByRole('button', { name: 'اقترح واحد' }).click();
+  await expect(page.getByLabel(/^الباسورد/)).toHaveValue(/^[a-z2-9]{4}(-[a-z2-9]{4}){2}$/);
   await page.getByLabel(/^الباسورد/).fill(SAMPLE_PASSWORD);
   await page.getByRole('button', { name: 'ضيف الحساب' }).click();
+  const ready = page.getByRole('dialog', { name: 'حساب جديد' });
+  await expect(ready.locator('dl')).toContainText('01000000077'); await expect(ready.locator('dl')).toContainText(SAMPLE_PASSWORD);
+  await ready.getByRole('button', { name: 'تمام' }).click(); await expect(ready).toHaveCount(0);
   const active = page.getByRole('switch', { name: /مهندس تجربة/ });
   await expect(active).toHaveAttribute('aria-checked', 'true');
   const theirs = await (await browser.newContext()).newPage();
@@ -166,6 +171,7 @@ test('the owner shows and hides a course with its switch, and changes the order'
   await page.getByRole('button', { name: 'أخّر الأول' }).click();
   await expect.poll(mine).toEqual(['order-1', 'order-0']);
   await expect(page.getByRole('button', { name: 'قدّم الأول' })).toBeEnabled();
+  await page.setViewportSize({ width: 1280, height: 2000 }); // both on screen: a page that scrolls under a held mouse starts dragging something else
   await shop('الأول').dragTo(shop('التاني'));
   await expect.poll(mine).toEqual(['order-0', 'order-1']);
 });
@@ -205,12 +211,23 @@ test('a number or code already in use is refused', async ({ page }) => {
   await expect(page.getByRole('alert')).toContainText('مستخدم لكورس تاني');
 });
 
-test('on a phone the editing panel comes into view under the bar', async ({ page }) => {
-  await page.setViewportSize({ width: 390, height: 800 });
+test('a supervisor gets the courses the owner ticks, and the owner cannot stop or demote their own account', async ({ page }) => {
   await signIn(page, 'owner');
   await page.goto('/accounts');
-  await page.getByRole('button', { name: 'عدّل سوبرفايزر تجريبي' }).click();
-  await expect.poll(() => page.evaluate(() => { const title = document.querySelector('.side h2')!.getBoundingClientRect(), bar = document.querySelector('.abar')!.getBoundingClientRect(); return title.top >= bar.bottom && title.bottom < innerHeight; })).toBe(true);
+  await page.getByRole('button', { name: 'حساب جديد' }).click();
+  await page.getByLabel('الاسم', { exact: true }).fill('مراجع تجربة'); await page.getByLabel('رقم الموبايل أو اسم المستخدم').fill('reviewer.test');
+  await page.getByRole('radio', { name: /سوبرفايزر/ }).check(); await page.getByLabel('بايثون').check();
+  await page.getByLabel(/^الباسورد/).fill('short'); await page.getByRole('button', { name: 'ضيف الحساب' }).click();
+  await expect(page.getByLabel(/^الباسورد/)).toBeVisible(); // still in the form
+  await page.getByLabel(/^الباسورد/).fill(SAMPLE_PASSWORD); await page.getByRole('button', { name: 'ضيف الحساب' }).click();
+  await page.getByRole('button', { name: 'تمام' }).click();
+  await expect(page.locator('.rack li', { hasText: 'مراجع تجربة' })).toContainText('يعدّل: بايثون');
+  await page.getByRole('button', { name: 'عدّل مراجع تجربة' }).click();
+  await page.getByRole('radio', { name: /مهندس/ }).first().check(); await expect(page.getByLabel('بايثون')).toHaveCount(0);
+  await page.getByRole('button', { name: 'احفظ', exact: true }).click();
+  await expect(page.getByRole('dialog')).toHaveCount(0); await expect(page.locator('.rack li', { hasText: 'مراجع تجربة' })).not.toContainText('يعدّل');
+  const mine = page.locator('.rack li', { hasText: 'حسابك' }); await expect(mine.getByRole('switch')).toHaveCount(0);
+  await mine.getByRole('button').click(); await expect(page.getByLabel('الاسم', { exact: true })).toBeVisible(); await expect(page.getByRole('radio')).toHaveCount(0);
 });
 
 test('a unit exam with its online form reaches the instructor', async ({ page, browser }) => {

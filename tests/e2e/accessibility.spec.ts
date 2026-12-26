@@ -27,7 +27,9 @@ for (const lang of ['ar', 'en']) test.describe(lang, () => {
   });
   test('management pages', async ({ page }) => {
     await signIn(page, 'owner'); await switchTo(page);
-    for (const [path, open] of [['/content', '.binder'], ['/accounts', '.staff li:nth-child(2) .btn']] as const) { await page.goto(path); await page.locator(open).first().click(); await page.locator('.side :is(h2, h3)').first().waitFor(); await check(page, path); }
-    for (const path of ['/manage-courses', '/manage-courses?course=bac2', '/manage-courses?new']) { await page.goto(path); await page.locator('h1').waitFor(); await page.waitForLoadState('networkidle'); await check(page, path); }
+    for (const [path, open] of [['/content', '.binder']] as const) { await page.goto(path); await page.locator(open).first().click(); await page.locator('.side :is(h2, h3)').first().waitFor(); await check(page, path); }
+    for (const path of ['/manage-courses', '/manage-courses?course=bac2', '/manage-courses?new', '/accounts']) { await page.goto(path); await page.locator('h1').waitFor(); await page.waitForLoadState('networkidle'); await check(page, path); }
+    await page.locator('.rack .open').nth(1).click(); await check(page, 'an account'); await page.keyboard.press('Escape');
+    await page.locator('.hd .btn').click(); await check(page, 'a new account');
   });
 });

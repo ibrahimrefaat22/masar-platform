@@ -14,7 +14,7 @@ import { useToast } from './Staff.tsx';
 
 /** The courses as a street of shop windows, in the order visitors see them. A hidden course has its shutter down. */
 function Street({ rows, again }: { rows: Row[]; again: () => Promise<unknown> }) {
-  const { t, lang } = useLanguage(), toast = useToast(), [list, setList] = useState(rows), [error, setError] = useState<unknown>(), [busy, setBusy] = useState(false), [held, setHeld] = useState<number | null>(null), [over, setOver] = useState<number | null>(null);
+  const { t, lang } = useLanguage(), toast = useToast(), [list, setList] = useState(rows), [error, setError] = useState<unknown>(), [busy, setBusy] = useState(false), held = useRef<number | null>(null), [over, setOver] = useState<number | null>(null);
   useEffect(() => setList(rows), [rows]);
   const objects = list.map((c) => `${c.id}:${lookOf(c)[0]}`).sort().join();
   const [street] = useScene(async (el, signal) => { const { mountShelf } = await import('../scenes/objects.js'); signal.throwIfAborted(); mountShelf(el, { signal }); }, objects);
@@ -36,12 +36,12 @@ function Street({ rows, again }: { rows: Row[]; again: () => Promise<unknown> })
     {error !== undefined && <p className="err" role="alert">{t(...explain(error))}</p>}
     <div className="street" ref={street}><ol>{list.map((c, i) => {
       const [object, look] = lookOf(c), name = nameOf(c), gaps = missing(c);
-      return <li key={c.id} data-object={object} className={`shop${c.published ? '' : ' shut'}${over === i && held !== i ? ' here' : ''}`} draggable={!busy}
-        onDragStart={(e) => { setHeld(i); e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', name); }} onDragEnd={() => { setHeld(null); setOver(null); }}
-        onDragOver={(e) => { if (held === null) return; e.preventDefault(); setOver(i); }} onDrop={(e) => { if (held === null) return; e.preventDefault(); put(held, i); setHeld(null); setOver(null); }}
+      return <li key={c.id} data-object={object} className={`shop${c.published ? '' : ' shut'}${over === i ? ' here' : ''}`} draggable={!busy}
+        onDragStart={(e) => { held.current = i; e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', name); }} onDragEnd={() => { held.current = null; setOver(null); }}
+        onDragOver={(e) => { if (held.current === null) return; e.preventDefault(); setOver(held.current === i ? null : i); }} onDrop={(e) => { if (held.current === null) return; e.preventDefault(); put(held.current, i); held.current = null; setOver(null); }}
         onPointerEnter={(e) => e.currentTarget.classList.add('on')} onPointerLeave={(e) => e.currentTarget.classList.remove('on')}>
         <Link className="open" draggable={false} to={`?course=${c.id}`} aria-label={t(`عدّل ${name}`, `Edit ${name}`)}>
-          <div className={`pane ${look}`}><div className="o" /><div className="blind" aria-hidden="true"><b>{t('مخفي', 'Hidden')}</b></div></div>
+          <div className={`pane ${look}`}><div className="o" /><div className="blind"><b data-word={t('مخفي', 'Hidden')} /></div></div>
           <h2>{name}</h2>
         </Link>
         <p>{gaps.length ? <b>{t('ناقص: ', 'Missing: ')}{gaps.map((g) => t(...g)).join(t('، ', ', '))}</b> : <>{t(`من ${c.age_from} لـ ${c.age_to} سنة`, `Ages ${c.age_from} to ${c.age_to}`)}<br />{t(`${c.price_month} جنيه في الشهر، ${c.price_session} للسيشن`, `EGP ${c.price_month} a month, ${c.price_session} a session`)}</>}</p>
