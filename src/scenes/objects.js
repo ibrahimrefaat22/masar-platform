@@ -32,31 +32,6 @@ export function mountObject(host, { object, signal }) {
  S.size();
 }
 
-/** Beside the sign-in form: the robot drives down Masar's road at night, past the courses. After signing in the lights come on. */
-export function mountDrive(host, { signal }) {
- const S=stage(host,{shadow:false,signal}), {scene,cam}=S, m=pointer(signal), night=new THREE.Color('#0A0A0A'), day=new THREE.Color('#E6EDDD'), now=night.clone();
- scene.fog=new THREE.Fog(0,13,40); scene.fog.color=scene.background=now;
- const sky=new THREE.HemisphereLight(0xffffff,0x2a3324,1.15), key=new THREE.DirectionalLight(0xffffff,2.6), rim=new THREE.DirectionalLight(0xdfeccb,1.8); key.position.set(4,7,8); rim.position.set(-7,5,-5); scene.add(sky,key,rim);
- const flat=(w,d,c,y,x=0,z=0,o={})=>{ const f=new THREE.Mesh(new THREE.PlaneGeometry(w,d),new THREE.MeshBasicMaterial({color:new THREE.Color(c),...o})); f.rotation.x=-Math.PI/2; f.position.set(x,y,z); scene.add(f); return f; };
- const ground=flat(120,90,'#0A0A0A',-.02,0,-20), LANE=3.6, road=flat(LANE,90,'#22251F',0,0,-20); [-1,1].forEach(k=>flat(.07,90,'#8B938E',.01,k*(LANE/2-.16),-20));
- const dashes=[...Array(16)].map((_,i)=>flat(.14,1.5,'#FFFFFF',.012,0,8-i*3.4));
- const glow=document.createElement('canvas'); glow.width=glow.height=128; const g=glow.getContext('2d'), a=g.createRadialGradient(64,64,4,64,64,62); a.addColorStop(0,'rgba(236,245,215,.5)'); a.addColorStop(1,'rgba(236,245,215,0)'); g.fillStyle=a; g.fillRect(0,0,128,128);
- const beam=flat(4.6,5.6,'#FFFFFF',.02,0,2.6,{map:new THREE.CanvasTexture(glow),transparent:true,depthWrite:false});
- const bot=makeRobot({body:'#FFFFFF',accent:'#5E9E1A'}); bot.scale.setScalar(1.35); scene.add(bot);
- const GAP=6.4, row=['bac2','scratch','web','robotics','ai','python','bac1'].map((k,i)=>{ const o=COURSE3D[k](); o.scale.setScalar(.92); o.position.set((i%2?1:-1)*(LANE/2+2.2),0,2-i*GAP); o.rotation.y=(i%2?-.4:.4); scene.add(o); return o; });
- let shy=false, light=0, lit=0, fast=1;
- S.onsize=()=>{ cam.fov=34; const d=Math.max(1,.95/cam.aspect); S.home=[1.5,2.5,8.6*d]; };
- S.tick=(dt,t)=>{ const calm=CALM.matches, v=calm?0:1.7*fast*dt; lit+=(light-lit)*Math.min(1,dt*(calm?60:5)); fast+=((light?4:1)-fast)*Math.min(1,dt*4);
-  dashes.forEach(d=>{ d.position.z-=v; if(d.position.z<-44) d.position.z+=16*3.4; });
-  row.forEach((o,i)=>{ o.position.z-=v; if(o.position.z<-34) o.position.z+=GAP*row.length; o.tick(calm?2:t+i*3,.5); });
-  bot.wheels.forEach(w=>w.rotation.x+=v*2.4); bot.body.position.y=calm?0:Math.sin(t*9)*.012; bot.arms.forEach((r,i)=>r.rotation.z=(i?.12:-.12)+(light&&i?2.2+Math.sin(t*12)*.3:0));
-  bot.head.rotation.set(shy?.34:calm?0:m.y*.4,shy?-.75:calm?.1:.12+m.x*.9,0); bot.eyes.forEach(e=>e.scale.y+=((shy||(t%4<.12&&!calm)?.08:1)-e.scale.y)*Math.min(1,dt*18));
-  now.lerpColors(night,day,lit); ground.material.color.copy(now); beam.material.opacity=1-lit; sky.intensity=1.15+lit*1.6;
-  cam.position.set(S.home[0]+(calm?0:m.x*.7),S.home[1]-(calm?0:m.y*.3),S.home[2]); cam.lookAt(0,1.25,-.6); };
- S.size();
- return { setShy(on){ shy=on; }, arrive(){ light=1; } };
-}
-
 /** The robot stands beside a board, like a teacher, and the board turns to show the chosen lesson. */
 export function mountBoard(host, { signal }) {
  const S=stage(host,{shadow:false,signal}), {scene,cam}=S, m=pointer(signal); softLights(scene);

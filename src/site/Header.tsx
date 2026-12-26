@@ -17,5 +17,5 @@ export function Header({ sections }: { sections?: [id: string, label: string][] 
 
 export function Footer() {
   const { t } = useLanguage();
-  return <footer><div className="wrap"><img src="/logo.png" alt={t('أكاديمية مسار', 'Masar Academy')} />{isHere() ? <Link viewTransition to="/home">{t('ارجع لصفحتي', 'Back to my page')}</Link> : <Link to="/sign-in">{t('دخول المهندسين', 'Instructor sign-in')}</Link>}</div></footer>;
+  return <footer><div className="wrap"><img src="/logo.png" alt={t('أكاديمية مسار', 'Masar Academy')} />{isHere() ? <Link viewTransition to="/home">{t('ارجع لصفحتي', 'Back to my page')}</Link> : <Link viewTransition to="/sign-in">{t('دخول المهندسين', 'Instructor sign-in')}</Link>}</div></footer>;
 }

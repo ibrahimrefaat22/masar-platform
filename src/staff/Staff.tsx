@@ -1,5 +1,5 @@
 import { createContext, use, useCallback, useEffect, useState, type ReactNode } from 'react';
-import { Link, Navigate, NavLink, Route, Routes, useSearchParams } from 'react-router';
+import { Link, Navigate, NavLink, Route, Routes } from 'react-router';
 import { ApiError, forgetSeen, get, post } from '../api.ts';
 import { setHere } from '../here.ts';
 import { useLanguage } from '../i18n.tsx';
@@ -14,7 +14,6 @@ import { forgetLessons, startServiceWorker } from './offline.ts';
 import { Present } from './Present.tsx';
 import { forgetRecent } from './recent.ts';
 import { SignIn } from './SignIn.tsx';
-import { SignInIdeas } from './SignInIdeas.tsx';
 import type { Me } from './types.ts';
 
 const MeContext = createContext<Me | null>(null), ToastContext = createContext<(text: string) => void>(() => {});
@@ -45,17 +44,19 @@ function Bar({ onSignOut }: { onSignOut: () => void }) {
 }
 
 export default function Staff() {
-  const { t } = useLanguage(), ideas = useSearchParams()[0].has('ideas');
+  const { t } = useLanguage();
   // undefined: not known yet. null: signed out. 'offline': cannot ask now
   const [me, setMe] = useState<Me | null | 'offline' | undefined>(), [toast, setToast] = useState('');
   const ask = useCallback(async () => { if (localStorage.getItem(LEAVING)) { setMe(null); return finishSignOut(); } return get<Me>('me').then((person) => { setHere(true); setMe(person); }, (e: ApiError) => { if (e.status !== 401) setMe((now) => (now && now !== 'offline' ? now : 'offline')); }); }, []);
   useEffect(() => {
     startServiceWorker();
-    document.title = t('مسار للمهندسين', 'Masar for instructors');
     const out = () => { setHere(false); setMe(null); void forgetAll(); };
     addEventListener('signed-out', out); addEventListener('online', ask); void ask();
     return () => { removeEventListener('signed-out', out); removeEventListener('online', ask); };
-  }, [ask, t]);
+  }, [ask]);
+  // again after signing in, because the sign-in page and the site behind it have titles of their own
+  const isIn = !!me;
+  useEffect(() => { document.title = t('مسار للمهندسين', 'Masar for instructors'); }, [isIn, t]);
   useEffect(() => { if (!toast) return; const id = setTimeout(() => setToast(''), 4000); return () => clearTimeout(id); }, [toast]);
   const signOut = async () => { localStorage.setItem(LEAVING, '1'); setHere(false); setMe(null); await forgetAll().catch(() => {}); await finishSignOut(); };
   const signedInAs = (person: Me) => { localStorage.removeItem(LEAVING); setHere(true); setMe(person); };
@@ -65,7 +66,7 @@ export default function Staff() {
   const page = (content: ReactNode, allowed = true) => !signedIn ? <Navigate to="/sign-in" replace /> : allowed ? <><Bar onSignOut={signOut} /><main className="scr">{content}</main></> : <Navigate to="/lessons" replace />;
   return <MeContext value={person}><ToastContext value={setToast}><div className="app">
     <Routes>
-      <Route path="/sign-in" element={ideas ? <SignInIdeas onDone={signedInAs} /> : signedIn && person ? <Navigate to="/home" replace /> : <SignIn onDone={signedInAs} />} />
+      <Route path="/sign-in" element={signedIn && person ? <Navigate to="/home" replace /> : <SignIn onDone={signedInAs} />} />
       <Route path="/home" element={page(<Home />)} />
       <Route path="/lessons" element={page(<Library />)} />
       <Route path="/lessons/:id" element={page(<LessonPage />)} />

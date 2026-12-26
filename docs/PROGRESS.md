@@ -17,7 +17,7 @@ The working list. Update it with every commit. Resume from the first step that i
 | 11 | Real content, on the owner's computer | Every lesson has its slides, and each ready homework, exam and review is in its place, checked file by file | Done 2026-12-26 |
 | 12 | First design changes (DEC-93) | New sign-in page, a home page after sign-in, sharper slides on the whole screen, cross-fade between slides, movement between pages and on buttons | Done 2026-12-26 |
 | 13 | Site and home linked (DEC-94) | Anyone signed in opens the public site and returns, without signing out | Done 2026-12-26 |
-| 14 | Sign-in page (DEC-94) | One of three working ideas at `/sign-in?ideas=1` is chosen. Then remove `SignInIdeas.tsx`, the others and the old scene | Waiting for the owner |
+| 14 | Sign-in page (DEC-94) | The owner chose two of the three ideas together: the form opens over the public site, and the robot looks over it and hides from the password (DEC-95). The other ideas and the old page are removed | Done 2026-12-26 |
 
 ## Rules while working
 

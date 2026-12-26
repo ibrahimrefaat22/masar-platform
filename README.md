@@ -12,7 +12,7 @@ A bilingual (Arabic / English) learning platform for Masar Academy, which teache
 
 | Signing in | The teacher's home page |
 |---|---|
-| ![Sign-in page with a robot on a night road](docs/images/sign-in.jpg) | ![Home page that opens the next lesson](docs/images/staff-home.jpg) |
+| ![Sign-in form over the public site, with a robot looking over it](docs/images/sign-in.jpg) | ![Home page that opens the next lesson](docs/images/staff-home.jpg) |
 
 ## Built in stage 1
 

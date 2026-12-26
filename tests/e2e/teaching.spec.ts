@@ -54,16 +54,24 @@ test('the public site opens without signing out, and leads back', async ({ page 
   await expect(page.getByRole('link', { name: 'صفحتي', exact: true })).toHaveCount(0);
 });
 
-for (const idea of [1, 2, 3]) test(`sign-in idea ${idea} refuses a wrong password and opens the home page with the right one`, async ({ page }) => {
-  await page.goto(`/sign-in?ideas=${idea}`);
+test('signing in opens over the site, refuses a wrong password, and closes back to the site', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('link', { name: 'دخول المهندسين' }).click();
+  await page.getByRole('link', { name: 'ارجع للموقع' }).click();
+  await expect(page).toHaveURL(/:\d+\/$/);
+  await page.getByRole('link', { name: 'دخول المهندسين' }).click();
   await page.getByLabel('رقم الموبايل أو اسم المستخدم').fill('instructor');
-  await page.getByLabel('الباسورد', { exact: true }).fill('not-the-password'); await page.keyboard.press('Enter');
+  const password = page.getByLabel('الباسورد', { exact: true });
+  await password.fill('not-the-password'); await page.keyboard.press('Enter');
   await expect(page.getByRole('alert')).toBeVisible();
-  await page.getByLabel('الباسورد', { exact: true }).fill(SAMPLE_PASSWORD); await page.keyboard.press('Enter');
+  await page.getByRole('button', { name: 'إظهار كلمة السر' }).click();
+  await expect(password).toHaveAttribute('type', 'text');
+  await password.fill(SAMPLE_PASSWORD); await page.keyboard.press('Enter');
   await expect(page).toHaveURL(/\/home$/);
-  // by name: the address changes a moment before the page does, and the site behind idea 3 has a heading too
+  // by name: the address changes a moment before the page does, and the site behind the form has a heading too
   await expect(page.getByRole('heading', { level: 1, name: /نشرح درس/ })).toBeVisible();
   await expect(page.locator('.gate, .behind')).toHaveCount(0);
+  await expect(page).toHaveTitle('مسار للمهندسين');
 });
 
 test('slides cross over, fill the screen, and the controls step aside', async ({ page }) => {

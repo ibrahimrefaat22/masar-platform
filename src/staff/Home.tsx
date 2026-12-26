@@ -29,11 +29,6 @@ function nowIn(lessons: LessonLine[], recent = recentLessons()) {
   return { was, focus: was < 0 ? 0 : over && was + 1 < lessons.length ? was + 1 : was };
 }
 const newestOf = (courses: LibraryCourse[], recent = recentLessons()) => { const r = recent.find((r) => courses.some((c) => c.lessons.some((l) => l.id === r.id))); return courses.find((c) => c.lessons.some((l) => l.id === r?.id)) ?? courses[0]; };
-/** The slide the home page will open with. */
-export async function slideToTeach() {
-  const course = newestOf((await loadLibrary()).filter((c) => c.lessons.length)), lessons = course ? inOrder(course).filter((l) => l.files.slides) : [], lesson = lessons[nowIn(lessons).focus];
-  return lesson ? cover(lesson.id) : null;
-}
 
 function Today({ courses }: { courses: LibraryCourse[] }) {
   const { t, lang } = useLanguage(), me = useMe(), navigate = useNavigate(), [recent] = useState(recentLessons), slides = useSlideCount();
