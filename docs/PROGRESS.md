@@ -38,8 +38,7 @@ The working list. Update it with every commit. Resume from the first step that i
 - Cloudflare and Supabase accounts, then the first deployment. Steps in `SETUP.md`. Nothing has run on the real services yet.
 - A test on a real phone, a presenter remote and the academy's screen.
 - The weekly encrypted backup (DEC-66), once the database exists.
-- Google Form links for the online exams.
-- Homework and exams for first secondary. The slides are complete.
+- Homework, exams and Google Form links for first secondary. Second secondary is complete, its 30 online exam links included. The slides are complete.
 - For the landing page: address, opening hours, social links, instructors, student projects and parent reviews (with consent). They go in `src/site/academy.ts`, and each section appears once it has content.
 - Free slides of the courses other than the Baccalaureate, once those courses have material. They are chosen on the course page in management ("free preview"). The three slides of each Baccalaureate grade are approved (DEC-99).
 - Review of the texts of the section for parents, the common questions and the privacy page.
