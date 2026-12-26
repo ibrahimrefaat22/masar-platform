@@ -1,11 +1,13 @@
-import { useCallback, useEffect, useState } from 'react';
-import { Link } from 'react-router';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Link, useNavigate } from 'react-router';
 import { get, useLoad } from '../api.ts';
 import { useLanguage } from '../i18n.tsx';
 import { Icon } from '../parts.tsx';
+import { cover, Find, inOrder, newestOf, nowIn } from './Home.tsx';
 import { explain } from './messages.ts';
 import { keptLessons } from './offline.ts';
 import { GradeAndTerm, lessonCode, usePicks, useRowName, useSlideCount, useUnitName } from './picks.tsx';
+import { recentLessons } from './recent.ts';
 import type { LessonLine, LibraryCourse, Shown } from './types.ts';
 
 export const loadLibrary = () => get<LibraryCourse[]>('library');
@@ -18,20 +20,42 @@ export function Kept() {
   </div>;
 }
 
+/** A sign beside the road: the first slide of the lesson. It is asked for only when the sign comes near the screen. */
+function Sign({ id }: { id: string }) {
+  const box = useRef<HTMLSpanElement>(null), [url, setUrl] = useState<string | null>(null);
+  useEffect(() => {
+    let gone = false; const near = new IntersectionObserver(([e]) => { if (!e!.isIntersecting) return; near.disconnect(); void cover(id).then((u) => { if (!gone) setUrl(u); }); }, { rootMargin: '300px' });
+    near.observe(box.current!); return () => { gone = true; near.disconnect(); };
+  }, [id]);
+  return <span className="pic" ref={box}>{url && <img src={url} alt="" width={1920} height={1080} />}</span>;
+}
+
 function Lessons({ courses }: { courses: LibraryCourse[] }) {
-  const { t, lang } = useLanguage(), picks = usePicks(courses), unitName = useUnitName(), slides = useSlideCount(), rowName = useRowName(), { course, inTerm, units, unit } = picks, here = inTerm.filter((l) => l.unit === unit), papers = here.filter((l) => l.sort !== 'lesson');
-  const ready = (l: LessonLine) => l.files.homework && l.files.exam ? t('الواجب والامتحان جاهزين', 'Homework and exam ready') : l.files.homework ? t('الواجب جاهز، والامتحان لسه', 'Homework ready, exam in progress') : l.files.exam ? t('الامتحان جاهز، والواجب لسه', 'Exam ready, homework in progress') : t('الواجب والامتحان لسه بيتجهّزوا', 'Homework and exam in progress');
-  return <div className="wrap">
-    <div className="hd"><h1>{t('هتشرح إيه النهارده؟', 'What are you teaching today?')}</h1></div>
+  const { t, lang } = useLanguage(), navigate = useNavigate(), unitName = useUnitName(), slides = useSlideCount(), rowName = useRowName(), [recent] = useState(recentLessons), [kept, setKept] = useState<string[]>([]);
+  // without a choice in the address, the page opens where the teacher is now
+  const full = useMemo(() => courses.filter((c) => c.lessons.some((l) => l.files.slides)), [courses]), mine = newestOf(full, recent), order = mine ? inOrder(mine).filter((l) => l.files.slides) : [], now = order[nowIn(order, recent).focus];
+  const picks = usePicks(courses, mine && now && { course: mine.id, term: now.term, unit: now.unit }), { course, term, inTerm, units, unit, set } = picks;
+  const here = inTerm.filter((l) => l.unit === unit), lessons = here.filter((l) => l.sort === 'lesson'), papers = here.filter((l) => l.sort !== 'lesson'), name = unitName(course.unit);
+  useEffect(() => { keptLessons().then((all) => setKept(all.map((l) => l.id)), () => {}); }, []);
+  const teach = (l: LessonLine, from: number) => { document.documentElement.requestFullscreen?.().catch(() => {}); navigate(`/teach/${l.id}${from > 1 ? `?slide=${from}` : ''}`, { viewTransition: true }); };
+  return <div className="wrap wide">
+    <div className="hd"><h1>{t('هتشرح إيه النهارده؟', 'What are you teaching today?')}</h1><Find courses={courses} quick /></div>
     <GradeAndTerm courses={courses} picks={picks} />
-    <div className="units" role="group" aria-label={unitName(course.unit)}>{units.map((n) => <button key={n} type="button" aria-pressed={n === unit} onClick={() => picks.set({ unit: n })}><small>{unitName(course.unit)}</small>{n}</button>)}</div>
+    {units.length > 0 && <div className="chaps" role="group" aria-label={name}><span aria-hidden="true">{name}</span>{units.map((n) => <button key={n} type="button" aria-label={`${name} ${n}`} aria-pressed={n === unit} className={mine?.id === course.id && now?.term === term && now.unit === n ? 'now-in' : ''} onClick={() => set({ unit: n })}>{n}</button>)}</div>}
     {!units.length && <p>{t('مفيش دروس في الترم ده لسه.', 'No lessons in this term yet.')}</p>}
-    <ol className="road" key={`${course.id} ${picks.term} ${unit}`}>{here.filter((l) => l.sort === 'lesson').map((l) => <li key={l.id}>
-      <Link className="dot" viewTransition to={`/lessons/${l.id}`} aria-label={t(`درس ${lessonCode(l)}`, `Lesson ${lessonCode(l)}`)}>{lessonCode(l)}</Link>
-      <b>{l[lang] || (l.files.slides ? slides(l.files.slides) : t('السلايدز لسه بتتجهّز', 'Slides in progress'))}</b>
-      <span>{ready(l)}</span>
-    </li>)}</ol>
-    {papers.length > 0 && <ul className="papers" key={`p ${course.id} ${picks.term} ${unit}`}>{papers.map((l) => <li key={l.id}><Link viewTransition to={`/lessons/${l.id}`}><Icon name="paper" /><span><b>{rowName(l, course.unit)}</b>{l.sort === 'exam' && l[lang] && <small>{l[lang]}</small>}</span></Link></li>)}</ul>}
+    <ol className="lane" key={`${course.id} ${term} ${unit}`}>{lessons.map((l) => {
+      const code = lessonCode(l), stop = recent.find((r) => r.id === l.id), over = !!stop && stop.slide >= stop.all, half = !!stop && !over && stop.slide > 1, on = l.id === now?.id;
+      return <li key={l.id} className={on ? 'on' : ''}>
+        <Link className="face" viewTransition to={`/lessons/${l.id}`} aria-label={t(`درس ${code}`, `Lesson ${code}`)}>{l.files.slides ? <Sign id={l.id} /> : <span className="pic none">{t('السلايدز لسه بتتجهّز', 'Slides in progress')}</span>}<span className="num" aria-hidden="true">{code}</span>{on && <img className="bot" src="/robot.webp" alt="" width={364} height={533} />}</Link>
+        {!!l.files.slides && <div className="hang"><button type="button" className="begin" aria-label={half ? t(`كمّل درس ${code} من سلايد ${stop.slide}`, `Continue lesson ${code} from slide ${stop.slide}`) : t(`اشرح درس ${code} دلوقتي`, `Teach lesson ${code} now`)} onClick={() => teach(l, half ? stop.slide : 1)}><Icon name="play" /></button></div>}
+        <div className="told-of">
+          <b>{l[lang] || t(`درس ${code}`, `Lesson ${code}`)}</b>
+          <small>{half ? t(`وقفت عند سلايد ${stop.slide} من ${stop.all}`, `You stopped at slide ${stop.slide} of ${stop.all}`) : over ? t('خلّصته قبل كده', 'You finished it before') : l.files.slides ? slides(l.files.slides) : ''}{kept.includes(l.id) && t('، ومحفوظ من غير نت', ', saved for offline')}</small>
+          {half && <i className="far"><u style={{ scale: `${stop.slide / stop.all} 1` }} /></i>}
+          <ul className="got">{([[l.files.homework, t('الواجب', 'Homework')], [l.files.exam, t('الامتحان', 'Exam')]] as const).map(([has, what]) => <li key={what} className={has ? '' : 'miss'}>{has ? <Icon name="ok" /> : null}{what}{!has && t(' لسه', ' to come')}</li>)}</ul>
+        </div>
+      </li>; })}</ol>
+    {papers.length > 0 && <ul className="papers" key={`p ${course.id} ${term} ${unit}`}>{papers.map((l) => <li key={l.id}><Link viewTransition to={`/lessons/${l.id}`}><Icon name="paper" /><span><b>{rowName(l, course.unit)}</b>{l.sort === 'exam' && l[lang] && <small>{l[lang]}</small>}</span></Link></li>)}</ul>}
   </div>;
 }
 

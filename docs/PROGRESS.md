@@ -21,6 +21,7 @@ The working list. Update it with every commit. Resume from the first step that i
 | 15 | Landing page in a new order (DEC-96) | Road with a course button at each station and a skip, courses, why Masar, the session, game, questions, three steps, full footer, phone menu, fixed WhatsApp button, privacy page, picture for shared links. Sections without real content stay hidden | Done 2026-12-26 |
 | 16 | First screen about the academy (DEC-97, DEC-98) | The letters of the logo fly in and build the name on a light background, the robot pushes one of them and jumps on top, then the words come. One gesture or key goes on to the road. The owner chose it from several working ideas; the others are removed | Done 2026-12-26 |
 | 17 | A lesson from inside, and a section for parents (DEC-98) | Free slides of each grade, turned by hand and enlarged. A parent's three questions, answered on a 3D phone beside the robot. Real pictures come later | Done 2026-12-26 |
+| 18 | Lessons page for the instructor (DEC-100) | Each lesson is a sign beside the road with its first slide. The page opens on the unit being taught, the robot waits at the current lesson, and a sign starts the lesson or continues from the slide where the teacher stopped. Search, what is ready, and what is saved for offline | Done 2026-12-26 |
 
 ## Rules while working
 

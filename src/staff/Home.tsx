@@ -13,22 +13,22 @@ import type { Lesson, LessonLine, LibraryCourse } from './types.ts';
 
 const covers = new Map<string, Promise<string | null>>();
 /** The first slide of a lesson. */
-function cover(id: string) {
+export function cover(id: string) {
   if (!covers.has(id)) covers.set(id, post<Lesson | null>('lesson', { lesson: id }).then((l) => (l?.files.slides?.[0] ? `/media/${l.files.slides[0].id}` : null), () => { covers.delete(id); return null; }));
   return covers.get(id)!;
 }
 export const forgetCovers = () => covers.clear();
-const inOrder = (c: LibraryCourse) => c.lessons.filter((l) => l.sort === 'lesson').sort((a, b) => a.term - b.term || a.unit - b.unit || a.number - b.number);
+export const inOrder = (c: LibraryCourse) => c.lessons.filter((l) => l.sort === 'lesson').sort((a, b) => a.term - b.term || a.unit - b.unit || a.number - b.number);
 const grade = (name: string) => name.replace(/^(بكالوريا|Baccalaureate): ?/, '').replace(/^[a-z]/, (c) => c.toUpperCase());
 /** So that a search finds a word however its letters are written. */
 const plain = (s: string) => s.toLowerCase().replace(/[\u064B-\u0652]/g, '').replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي').replace(/[٠-٩]/g, (d) => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d))).trim();
 
 /** The lesson that is open now: the last one taught, or the one after it when it was finished. */
-function nowIn(lessons: LessonLine[], recent = recentLessons()) {
+export function nowIn(lessons: LessonLine[], recent = recentLessons()) {
   const last = recent.find((r) => lessons.some((l) => l.id === r.id)), was = lessons.findIndex((l) => l.id === last?.id), over = !!last && last.slide >= last.all;
   return { was, focus: was < 0 ? 0 : over && was + 1 < lessons.length ? was + 1 : was };
 }
-const newestOf = (courses: LibraryCourse[], recent = recentLessons()) => { const r = recent.find((r) => courses.some((c) => c.lessons.some((l) => l.id === r.id))); return courses.find((c) => c.lessons.some((l) => l.id === r?.id)) ?? courses[0]; };
+export const newestOf = (courses: LibraryCourse[], recent = recentLessons()) => { const r = recent.find((r) => courses.some((c) => c.lessons.some((l) => l.id === r.id))); return courses.find((c) => c.lessons.some((l) => l.id === r?.id)) ?? courses[0]; };
 
 function Today({ courses }: { courses: LibraryCourse[] }) {
   const { t, lang } = useLanguage(), me = useMe(), navigate = useNavigate(), [recent] = useState(recentLessons), slides = useSlideCount();
@@ -59,11 +59,12 @@ function Today({ courses }: { courses: LibraryCourse[] }) {
   </section>;
 }
 
-function Find({ courses }: { courses: LibraryCourse[] }) {
+export function Find({ courses, quick = false }: { courses: LibraryCourse[]; quick?: boolean }) {
   const { t, lang } = useLanguage(), rowName = useRowName(), [text, setText] = useState(''), words = plain(text);
   const found = words ? courses.flatMap((c) => c.lessons.map((l) => ({ l, c }))).filter(({ l }) => lessonCode(l).startsWith(words) || plain(`${l.ar} ${l.en}`).includes(words)).slice(0, 6) : [];
-  return <section className="find">
-    <h2><label htmlFor="find">{t('دوّر على درس', 'Find a lesson')}</label></h2>
+  const label = <label htmlFor="find">{t('دوّر على درس', 'Find a lesson')}</label>;
+  return <section className={quick ? 'find quick' : 'find'}>
+    {quick ? label : <h2>{label}</h2>}
     <input id="find" type="search" autoComplete="off" value={text} onChange={(e) => setText(e.target.value)} placeholder={t('اكتب رقمه أو كلمة من عنوانه', 'Its number or a word from its title')} />
     {found.length > 0 && <ul>{found.map(({ l, c }) => <li key={l.id}><Link viewTransition to={`/lessons/${l.id}`}><b>{rowName(l, c.unit)}</b><span>{l.sort === 'lesson' && l[lang]}</span><small>{grade(c[lang])}</small></Link></li>)}</ul>}
     {words && !found.length && <p className="mute" role="status">{t('مفيش درس بالاسم ده.', 'No lesson matches.')}</p>}

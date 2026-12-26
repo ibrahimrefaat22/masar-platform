@@ -14,6 +14,29 @@ test('any lesson is four choices away', async ({ page }) => {
   await expect(page.getByRole('button', { name: 'ابدأ الشرح' })).toBeEnabled();
 });
 
+test('the lessons page opens where the teacher stopped, and a sign starts its lesson from there', async ({ page }) => {
+  await signIn(page, 'instructor');
+  await openLesson(page, '3-2');
+  await page.getByRole('button', { name: 'ابدأ الشرح' }).click();
+  await slide(page, 1, 11);
+  for (const n of [2, 3]) { await page.keyboard.press('PageDown'); await slide(page, n, 11); }
+  await page.goto('/lessons');
+  await expect(page.getByRole('button', { name: 'وحدة 3' })).toHaveAttribute('aria-pressed', 'true');
+  const here = page.locator('.lane .on');
+  await expect(here).toContainText('وقفت عند سلايد 3 من 11');
+  await expect(here).toContainText('محفوظ من غير نت');
+  await expect.poll(() => here.locator('.pic img').evaluate((i: HTMLImageElement) => i.naturalWidth)).toBeGreaterThan(0);
+  await page.getByLabel('دوّر على درس').fill('13-12');
+  await expect(page.getByRole('link', { name: /درس 13-12/ })).toBeVisible();
+  await page.getByLabel('دوّر على درس').fill('');
+  await here.getByRole('button', { name: 'كمّل درس 3-2 من سلايد 3' }).click();
+  await slide(page, 3, 11);
+  await page.goto('/lessons?course=bac2&term=1&unit=3');
+  await page.getByRole('button', { name: 'اشرح درس 3-1 دلوقتي' }).click();
+  await expect(page).toHaveURL(/\/teach\//);
+  await expect(page.getByRole('img', { name: /^سلايد 1 من/ })).toBeVisible();
+});
+
 test('the home page continues from the slide where the teacher stopped, and finds any lesson', async ({ page }) => {
   await signIn(page, 'instructor');
   await openLesson(page, '3-2');
