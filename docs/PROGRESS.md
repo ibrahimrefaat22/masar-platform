@@ -36,7 +36,7 @@ The working list. Update it with every commit. Resume from the first step that i
 - Google Form links for the online exams.
 - Homework and exams for first secondary. The slides are complete.
 - For the landing page: address, opening hours, social links, instructors, student projects and parent reviews (with consent). They go in `src/site/academy.ts`, and each section appears once it has content.
-- Which slides of each course are free to see. They are chosen on the course page in management ("free preview").
+- Free slides of the courses other than the Baccalaureate, once those courses have material. They are chosen on the course page in management ("free preview"). The three slides of each Baccalaureate grade are approved (DEC-99).
 - Review of the texts of the section for parents, the common questions and the privacy page.
 - Real prices, ages, session counts, course descriptions and the WhatsApp number.
 - Age picker scene: balloons, cake or growing robot. All three stay until one is chosen.
