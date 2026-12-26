@@ -126,7 +126,8 @@ footer h2{font-size:17px;margin-bottom:8px}.fcols>:not(.fmark)>:is(a,button,p){d
 
 /* the first screen: the letters build the name, the words wait for it, and the light of the road grows from the floor */
 main>#open{position:relative;height:100vh;height:100svh;min-height:600px;padding:0;overflow:hidden;background:#E6EDDF}
-@media(pointer:coarse){#open{scroll-snap-align:start;scroll-snap-stop:always}}
+/* here the page finishes a swipe itself (Opening.tsx). The snap of the browser would pull it back */
+@media(pointer:coarse){html:has(body.on-open){scroll-snap-type:none}}
 #open canvas{position:absolute;inset:0;width:100%;height:100%}
 .dawn{position:absolute;inset:0;z-index:3;pointer-events:none;background:radial-gradient(ellipse 130% 150% at 32% 108%,var(--paper) calc(var(--p,0)*190% - 45%),rgb(253 253 252/.55) calc(var(--p,0)*190% - 24%),rgb(253 253 252/.12) calc(var(--p,0)*190% - 10%),transparent calc(var(--p,0)*190%))}
 /* physical sides on purpose: the scene is the same in both languages */

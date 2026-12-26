@@ -157,7 +157,7 @@ test('with a finger, a short swipe goes to the road, and the button and the menu
   await expect.poll(() => at('#parents'), { timeout: 15_000 }).toBeLessThan(120);
   await page.evaluate(() => scrollTo({ top: 0, behavior: 'instant' }));
   const finger = await page.context().newCDPSession(page);
-  await finger.send('Input.synthesizeScrollGesture', { x: 200, y: 600, yDistance: -250, gestureSourceType: 'touch' });
+  await finger.send('Input.synthesizeScrollGesture', { x: 200, y: 600, yDistance: -120, gestureSourceType: 'touch' });
   await expect.poll(() => at('#trip'), { timeout: 15_000 }).toBeLessThan(3);
   await page.context().close();
 });
