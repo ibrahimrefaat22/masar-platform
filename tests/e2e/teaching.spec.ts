@@ -102,6 +102,17 @@ test('a whole lesson is taught with the internet off, even after a reload', asyn
   await slide(page, 1, 11);
 });
 
+test('a press at the moment the first slide appears is not lost', async ({ page }) => {
+  await signIn(page, 'instructor');
+  await openLesson(page, '3-2');
+  await page.evaluate(() => {
+    const watch = new MutationObserver(() => { if (document.querySelector('.sl.on')) { watch.disconnect(); dispatchEvent(new KeyboardEvent('keydown', { key: 'PageDown' })); } });
+    watch.observe(document.body, { childList: true, subtree: true });
+  });
+  await page.getByRole('button', { name: 'ابدأ الشرح' }).click();
+  await slide(page, 2, 11);
+});
+
 test('keyboard, remote and jump to a number', async ({ page }) => {
   await signIn(page, 'instructor');
   await openLesson(page, '1-1');

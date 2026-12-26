@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
 import { useLanguage } from '../i18n.tsx';
 import { Icon } from '../parts.tsx';
@@ -70,11 +70,12 @@ export function Present() {
   }, [id]);
   useEffect(() => { if (all) remember({ id, slide: at + 1, all }); }, [all, at, id]);
 
-  const go = useCallback((n: number) => { setBlack(false); setAt(Math.min(all - 1, Math.max(0, n))); }, [all]);
+  const go = useCallback((n: number) => { setBlack(false); setAt(Math.max(0, Math.min(all - 1, n))); }, [all]);
   useEffect(() => setField(String(at + 1)), [at]);
   const leave = useCallback(() => { if (document.fullscreenElement) void document.exitFullscreen(); navigate(`/lessons/${id}`, { replace: true, viewTransition: true }); }, [id, navigate]);
 
-  useEffect(() => {
+  // before the slide is painted, so that a press at that moment counts from the slide on the screen
+  useLayoutEffect(() => {
     // presenter remotes send Page Up, Page Down and B or a full stop
     const forward = lang === 'en' ? 'ArrowRight' : 'ArrowLeft', back = lang === 'en' ? 'ArrowLeft' : 'ArrowRight';
     const key = (e: KeyboardEvent) => {
