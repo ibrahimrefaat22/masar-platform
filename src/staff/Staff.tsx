@@ -1,4 +1,4 @@
-import { createContext, use, useCallback, useEffect, useState, type ReactNode } from 'react';
+import { createContext, use, useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link, Navigate, NavLink, Route, Routes } from 'react-router';
 import { ApiError, forgetSeen, get, post } from '../api.ts';
 import { setHere } from '../here.ts';
@@ -46,7 +46,7 @@ function Bar({ onSignOut }: { onSignOut: () => void }) {
 export default function Staff() {
   const { t } = useLanguage();
   // undefined: not known yet. null: signed out. 'offline': cannot ask now
-  const [me, setMe] = useState<Me | null | 'offline' | undefined>(), [toast, setToast] = useState('');
+  const [me, setMe] = useState<Me | null | 'offline' | undefined>(), [toast, setToast] = useState(''), note = useRef<HTMLDivElement>(null);
   const ask = useCallback(async () => { if (localStorage.getItem(LEAVING)) { setMe(null); return finishSignOut(); } return get<Me>('me').then((person) => { setHere(true); setMe(person); }, (e: ApiError) => { if (e.status !== 401) setMe((now) => (now && now !== 'offline' ? now : 'offline')); }); }, []);
   useEffect(() => {
     startServiceWorker();
@@ -57,6 +57,8 @@ export default function Staff() {
   // again after signing in, because the sign-in page and the site behind it have titles of their own
   const isIn = !!me;
   useEffect(() => { document.title = t('مسار للمهندسين', 'Masar for instructors'); }, [isIn, t]);
+  // shown above an open dialog too
+  useEffect(() => { const box = note.current; if (box && toast) { if (box.matches(':popover-open')) box.hidePopover(); box.showPopover(); } }, [toast]);
   useEffect(() => { if (!toast) return; const id = setTimeout(() => setToast(''), 4000); return () => clearTimeout(id); }, [toast]);
   const signOut = async () => { localStorage.setItem(LEAVING, '1'); setHere(false); setMe(null); await forgetAll().catch(() => {}); await finishSignOut(); };
   const signedInAs = (person: Me) => { localStorage.removeItem(LEAVING); setHere(true); setMe(person); };
@@ -76,6 +78,6 @@ export default function Staff() {
       <Route path="/accounts" element={page(<Accounts />, person?.role === 'owner')} />
       <Route path="*" element={<main className="wrap lone"><h1>{t('الصفحة دي مش موجودة', 'This page does not exist')}</h1><Link className="btn" to="/">{t('الصفحة الرئيسية', 'Home page')}</Link></main>} />
     </Routes>
-    <div id="toast" role="status" className={toast ? 'on' : ''}>{toast}</div>
+    <div id="toast" ref={note} popover="manual" role="status" className={toast ? 'on' : ''}>{toast}</div>
   </div></ToastContext></MeContext>;
 }

@@ -22,7 +22,7 @@ export function Kept() {
 }
 
 /** A sign beside the road: the first slide of the lesson. It is asked for only when the sign comes near the screen. */
-function Sign({ id }: { id: string }) {
+export function Sign({ id }: { id: string }) {
   const box = useRef<HTMLSpanElement>(null), [url, setUrl] = useState<string | null>(null);
   useEffect(() => {
     let gone = false; const near = new IntersectionObserver(([e]) => { if (!e!.isIntersecting) return; near.disconnect(); void cover(id).then((u) => { if (!gone) setUrl(u); }); }, { rootMargin: '300px' });

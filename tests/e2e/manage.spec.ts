@@ -12,24 +12,77 @@ test('the owner adds a lesson, uploads slides, replaces them and brings the old 
   await page.getByLabel('رقم الوحدة أو الشابتر').fill('90');
   await page.getByLabel('رقم الدرس').fill('1');
   await page.getByRole('button', { name: 'ضيفه' }).click();
-  await page.getByRole('button', { name: 'السلايدز، درس 90-1، ناقص' }).click();
+  // the folder of the new lesson opens by itself
+  await expect(page.getByRole('dialog', { name: 'درس 90-1' }).getByRole('button', { name: 'السلايدز، ناقص' })).toBeVisible();
   const input = page.locator('input[data-kind=slides]');
   await input.setInputFiles([await picture(page, '10.png', '#111111'), await picture(page, '2.png', '#366313')]);
-  await expect(page.locator('.thumbs li')).toHaveCount(2);
+  await expect(page.locator('.check .thumbs li')).toHaveCount(2);
   await page.getByRole('button', { name: 'ارفع', exact: true }).click();
   await expect(page.locator('.ver li')).toHaveCount(1);
-  await expect(page.getByRole('button', { name: 'السلايدز، درس 90-1، موجود' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'السلايدز، موجود' })).toBeVisible();
   await input.setInputFiles([await picture(page, '1.png', '#444444')]);
   await page.getByRole('button', { name: 'ارفع', exact: true }).click();
   await expect(page.locator('.ver li').filter({ hasText: 'الحالية' })).toContainText('النسخة 2');
   await page.getByRole('button', { name: 'رجّعها' }).click();
   await expect(page.locator('.ver li').filter({ hasText: 'الحالية' })).toContainText('2 صور');
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('button', { name: /^درس 90-1/ })).toContainText('ناقص: واجب الطالب، الامتحان، لينك الأونلاين');
+});
+
+type Lib = { id: string; lessons: { id: string; sort: string; term: number; unit: number; number: number; form: string; files: Record<string, number> }[] }[];
+const lessonIn = (page: Page, sort: string, unit: number, number: number) => page.evaluate(() => fetch('/api/library').then((r) => r.json())).then((l: Lib) => l.find((c) => c.id === 'bac2')!.lessons.find((x) => x.sort === sort && x.term === 1 && x.unit === unit && x.number === number));
+
+test('many files go up together, each to its place', async ({ page }) => {
+  await signIn(page, 'owner');
+  await page.goto('/content?course=bac2&term=1&unit=3');
+  await expect(page.getByRole('button', { name: /^درس 3-3/ })).toBeVisible();
+  expect(await lessonIn(page, 'exam', 4, 1)).toBeUndefined();
+  await page.locator('input[data-many]').setInputFiles(['Sec2_T1_U3_L3-3_Online_Exam_Teacher_Key.pdf', 'Sec2_T1_U4_Full_Unit_Offline_Exam_Student.pdf', 'Masar_3-3_One_Student_Homework.pdf', 'Masar_3-3_Two_Student_Homework.pdf', 'notes.pdf', 'slide.png'].map((name) => ({ ...pdf, name, mimeType: name.endsWith('png') ? 'image/png' : pdf.mimeType })));
+  const sheet = page.getByRole('dialog', { name: 'كل ملف رايح فين' }), row = (name: string) => sheet.getByRole('listitem').filter({ hasText: name });
+  await expect(row('Online_Exam')).toContainText('إجابة الأونلاين، درس 3-3');
+  await expect(row('Full_Unit')).toContainText('الامتحان، امتحان الوحدة 4');
+  await expect(row('_One_')).toContainText('ملفين لنفس المكان'); await expect(row('slide.png')).toContainText('جوه الدرس');
+  await expect(sheet.getByRole('button', { name: 'ارفع 2 ملف' })).toBeEnabled();
+  await sheet.getByRole('button', { name: 'شيل Masar_3-3_Two_Student_Homework.pdf' }).click();
+  await expect(row('_One_')).not.toContainText('ملفين');
+  await row('notes.pdf').getByLabel('درس notes.pdf').selectOption({ label: 'درس 3-3' });
+  await row('notes.pdf').getByLabel('نوع notes.pdf').selectOption({ label: 'إجابة الواجب' });
+  await expect(row('notes.pdf')).toContainText('إجابة الواجب، درس 3-3');
+  await sheet.getByRole('button', { name: 'ارفع 4 ملفات' }).click();
+  await expect(row('notes.pdf')).toContainText('اترفع'); await expect(row('Full_Unit')).toContainText('اترفع');
+  await expect(sheet.getByRole('button', { name: /^ارفع/ })).toBeDisabled();
+  expect((await lessonIn(page, 'lesson', 3, 3))!.files).toMatchObject({ online_exam_answers: 1, homework: 1, homework_answers: 1 });
+  expect((await lessonIn(page, 'exam', 4, 1))!.files).toMatchObject({ exam: 1 });
+});
+
+test('files can be dropped anywhere on the page', async ({ page }) => {
+  await signIn(page, 'owner');
+  await page.goto('/content?course=bac2&term=1&unit=3');
+  await expect(page.getByRole('button', { name: /^درس 3-1/ })).toBeVisible();
+  const data = await page.evaluateHandle(() => { const d = new DataTransfer(); d.items.add(new File(['%PDF-1.4'], 'Sec2_T1_U3_L3-1_Offline_Exam_Teacher_Key.pdf', { type: 'application/pdf' })); return d; });
+  await page.dispatchEvent('h1', 'dragover', { dataTransfer: data }); await expect(page.locator('.tray')).toHaveClass(/over/);
+  await page.dispatchEvent('h1', 'drop', { dataTransfer: data });
+  await expect(page.getByRole('dialog').getByRole('listitem')).toContainText('إجابة الامتحان، درس 3-1');
+});
+
+test('the online links of a unit are written together', async ({ page }) => {
+  await signIn(page, 'owner');
+  await page.goto('/content?course=bac2&term=1&unit=3');
+  await page.getByRole('button', { name: 'لينكات وحدة 3' }).click();
+  await page.getByLabel(/^درس 3-1/).fill('https://forms.gle/three1'); await page.getByLabel(/^درس 3-2/).fill('https://example.com/x');
+  await page.getByRole('button', { name: 'احفظ اللينكات' }).click();
+  await expect(page.getByRole('alert')).toContainText('Google Form');
+  await page.getByLabel(/^درس 3-2/).fill('');
+  await page.getByRole('button', { name: 'احفظ اللينكات' }).click();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  expect((await lessonIn(page, 'lesson', 3, 1))!.form).toBe('https://forms.gle/three1');
 });
 
 test('a wrong file is refused before it is sent', async ({ page }) => {
   await signIn(page, 'owner');
   await page.goto('/content?course=bac2&term=1');
-  await page.getByRole('button', { name: /^السلايدز، درس 1-1،/ }).click();
+  await page.getByRole('button', { name: /^درس 1-1/ }).click();
+  await page.getByRole('button', { name: /^السلايدز،/ }).click();
   await page.locator('input[data-kind=slides]').setInputFiles(pdf);
   await expect(page.getByRole('alert')).toContainText('نوع الملف مش مناسب');
 });
@@ -125,7 +178,7 @@ test('a unit exam with its online form reaches the instructor', async ({ page, b
   await expect(page.getByRole('alert')).toContainText('Google Form');
   await page.getByLabel(/لينك الامتحان الأونلاين/).fill('https://forms.gle/unit2');
   await page.getByRole('button', { name: 'ضيفه' }).click();
-  await expect(page.getByText('امتحان الوحدة 2')).toBeVisible();
+  await expect(page.getByRole('dialog', { name: 'امتحان الوحدة 2' })).toBeVisible();
   const other = await browser.newPage();
   await signIn(other, 'instructor');
   await other.goto('/lessons?course=bac2&term=1&unit=2');

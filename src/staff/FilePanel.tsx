@@ -44,6 +44,7 @@ export function FilePanel({ course, lesson, kind, onChange }: { course: string; 
         <div className="row"><button type="button" className="btn" disabled={busy} onClick={publish}>{busy ? t(`بنرفع: ${done} من ${chosen.files.length}`, `Uploading: ${done} of ${chosen.files.length}`) : t('ارفع', 'Upload')}</button><button type="button" className="btn line" disabled={busy} onClick={() => setChosen(undefined)}>{t('إلغاء', 'Cancel')}</button></div>
       </div>}
     {(error ?? failed) !== undefined && <p className="err" role="alert">{t(...explain(error ?? failed))}</p>}
+    {pictures && !chosen && !!versions?.length && <ol className="thumbs">{versions.find((v) => v.current)?.pages.map((f, i) => <li key={f.id}><img src={`/media/${f.id}`} alt={t(`سلايد ${i + 1}`, `Slide ${i + 1}`)} width={1920} height={1080} loading="lazy" /><span>{i + 1}</span></li>)}</ol>}
     {!!versions?.length && <><h3>{t('النسخ', 'Versions')}</h3><ul className="ver">{versions.map((v) => <li key={v.id}>
       <b>{t(`النسخة ${v.number}`, `Version ${v.number}`)}{v.current && t('، الحالية', ', current')}</b>
       <span>{v.by && `${v.by}${t('، ', ', ')}`}{new Date(v.at).toLocaleDateString(lang === 'en' ? 'en-GB' : 'ar-EG-u-nu-latn', { day: 'numeric', month: 'long' })}{pictures && t(`، ${v.pages.length} صور`, `, ${v.pages.length} pictures`)}</span>

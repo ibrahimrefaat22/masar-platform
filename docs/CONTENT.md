@@ -32,6 +32,10 @@ read -s MASAR_PASSWORD && export MASAR_PASSWORD
 npm run upload -- --to https://SITE-ADDRESS --login OWNER-LOGIN
 ```
 
+## From the Content page
+
+Drop many PDFs, or a whole folder, on the page. The names below decide where each goes, and the page shows it before anything is sent. Slides are uploaded inside their lesson.
+
 ## How a file finds its place
 
 A catalogue (JSON, kept privately) lists every lesson with its term, unit, number, titles in both languages, slide ZIP, first picture and picture count. Pictures are ordered by file name. PDFs are found by name, inside a `term N` folder:

@@ -29,7 +29,6 @@
   "include": [
     "src",
     "shared",
-    "tests/unit",
-    "tools/names.ts"
+    "tests/unit"
   ]
 }

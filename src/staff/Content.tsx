@@ -1,23 +1,26 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { post, useLoad } from '../api.ts';
 import { useLanguage } from '../i18n.tsx';
-import { Icon } from '../parts.tsx';
+import { Dialog, Icon } from '../parts.tsx';
 import { FilePanel } from './FilePanel.tsx';
-import { usePanel } from './panel.ts';
-import { loadLibrary } from './Library.tsx';
+import { forgetCovers } from './Home.tsx';
+import { loadLibrary, Sign } from './Library.tsx';
 import { explain } from './messages.ts';
-import { GradeAndTerm, lessonCode, usePicks, useRowName } from './picks.tsx';
+import { GradeAndTerm, usePicks, useRowName, useUnitName } from './picks.tsx';
+import { SortFiles, type Arrived } from './SortFiles.tsx';
+import { dropped } from './sorting.ts';
 import { useMe, useToast } from './Staff.tsx';
 import { FILE_NAMES, KINDS, type LibraryCourse, type Sort } from './types.ts';
 
 type Kind = keyof typeof FILE_NAMES;
 
-function LessonForm({ course, term, line, taken = [], onSaved }: { course: string; term: number; taken?: LibraryCourse['lessons']; line?: LibraryCourse['lessons'][number]; onSaved: () => Promise<unknown> }) {
+function LessonForm({ course, term, line, taken = [], onSaved }: { course: string; term: number; taken?: LibraryCourse['lessons']; line?: LibraryCourse['lessons'][number]; onSaved: (made?: { sort: Sort; unit: number; number: number }) => Promise<unknown> }) {
   const { t } = useLanguage(), toast = useToast(), [error, setError] = useState<unknown>(), [picked, setSort] = useState<Sort>('lesson'), sort = line?.sort ?? picked;
   const save = async (e: React.FormEvent<HTMLFormElement>) => {
-    e.preventDefault(); const form = e.currentTarget, f = new FormData(form); setError(undefined);
-    if (!line && taken.some((l) => l.sort === sort && l.unit === Number(f.get('unit')) && l.number === Number(f.get('number') ?? 1))) return setError(new Error('lesson_exists'));
-    try { await post('lesson/save', { course, sort, term, unit: line?.unit ?? Number(f.get('unit')), number: line?.number ?? Number(f.get('number') ?? 1), title_ar: f.get('ar'), title_en: f.get('en'), form: f.get('form') ?? '' }); await onSaved(); toast(t('اتحفظ', 'Saved')); if (!line) form.reset(); } catch (err) { setError(err); }
+    e.preventDefault(); const f = new FormData(e.currentTarget); setError(undefined);
+    const made = line ? undefined : { sort, unit: Number(f.get('unit')), number: Number(f.get('number') ?? 1) };
+    if (made && taken.some((l) => spotOf(l) === spotOf(made))) return setError(new Error('lesson_exists'));
+    try { await post('lesson/save', { course, sort, term, unit: line?.unit ?? made!.unit, number: line?.number ?? made!.number, title_ar: f.get('ar'), title_en: f.get('en'), form: f.get('form') ?? '' }); toast(t('اتحفظ', 'Saved')); await onSaved(made); } catch (err) { setError(err); }
   };
   return <form className="form" onSubmit={save}>
     {!line && <label>{t('النوع', 'Type')}<select value={sort} onChange={(e) => setSort(e.target.value as Sort)}><option value="lesson">{t('درس', 'Lesson')}</option><option value="exam">{t('امتحان على الوحدة كلها', 'Exam for the whole unit')}</option><option value="review">{t('مراجعة', 'Review')}</option></select></label>}
@@ -30,38 +33,118 @@ function LessonForm({ course, term, line, taken = [], onSaved }: { course: strin
   </form>;
 }
 
-function Grid({ courses, again }: { courses: LibraryCourse[]; again: () => Promise<unknown> }) {
-  const { t, lang } = useLanguage(), picks = usePicks(courses), [cell, setCell] = useState<{ lesson: string; kind: Kind } | null>(null), [adding, setAdding] = useState(false), rowName = useRowName();
-  const line = picks.inTerm.find((l) => l.id === cell?.lesson), panel = usePanel<HTMLElement>(adding ? 'new' : cell && cell.lesson + cell.kind);
-  const lessons = picks.inTerm.filter((l) => l.sort === 'lesson'), papers = picks.inTerm.filter((l) => l.sort !== 'lesson'), name = (l: LibraryCourse['lessons'][number]) => rowName(l, picks.course.unit);
-  const cellOf = (l: LibraryCourse['lessons'][number], k: Kind) => { const has = !!l.files[k]; return <button type="button" className={`cell${has ? ' ok' : ''}`} aria-pressed={cell?.lesson === l.id && cell.kind === k} aria-label={`${t(...FILE_NAMES[k])}${t('، ', ', ')}${name(l)}${t('، ', ', ')}${has ? t('موجود', 'uploaded') : t('ناقص', 'missing')}`} onClick={() => { setCell({ lesson: l.id, kind: k }); setAdding(false); }}>{has && <Icon name="ok" />}</button>; };
-  return <>
-    <GradeAndTerm courses={courses} picks={picks} />
-    <div className="two wide">
-      <section>
-        <div className="gridw"><table><thead><tr><th scope="col">{t('درس', 'Lesson')}</th>{KINDS.lesson.map((k) => <th key={k} scope="col">{t(...FILE_NAMES[k])}</th>)}</tr></thead>
-          <tbody>{lessons.map((l) => <tr key={l.id}><th scope="row"><bdi>{lessonCode(l)}</bdi></th>{KINDS.lesson.map((k) => <td key={k}>{cellOf(l, k)}</td>)}</tr>)}</tbody></table></div>
-        {papers.length > 0 && <><h2>{t('امتحانات ومراجعات على الوحدة كلها', 'Exams and reviews for a whole unit')}</h2><ul className="paperset">{papers.map((l) => <li key={l.id}><b>{name(l)}{l.sort === 'exam' && l[lang] && <small>{l[lang]}</small>}</b><div>{KINDS[l.sort].map((k) => <span key={k}>{cellOf(l, k)}<small aria-hidden="true">{t(...FILE_NAMES[k])}</small></span>)}</div></li>)}</ul></>}
-        {!picks.inTerm.length && <p>{t('مفيش دروس في الترم ده لسه.', 'No lessons in this term yet.')}</p>}
-        <div className="row"><button type="button" className="btn line" aria-expanded={adding} onClick={() => { setAdding(true); setCell(null); }}><Icon name="plus" />{t('درس أو امتحان جديد', 'New lesson or exam')}</button></div>
-      </section>
+type Line = LibraryCourse['lessons'][number];
+const missing = (l: Line) => [...KINDS[l.sort].filter((k) => !l.files[k]), ...(l.sort !== 'review' && !l.form ? ['form' as const] : [])];
+const spotOf = (l: Pick<Line, 'sort' | 'unit' | 'number'>) => `${l.sort} ${l.unit}-${l.number}`;
+
+/** A lesson as a folder. Its papers stand out of it, and what is missing is an empty outline. */
+function Binder({ line, name, fresh, onOpen }: { line: Line; name: string; fresh: number; onOpen: () => void }) {
+  const { t, lang } = useLanguage(), all = missing(line), title = line.sort === 'lesson' || line.sort === 'exam' ? line[lang] : '';
+  // the answers of a paper that is not there yet go without saying
+  const base: Partial<Record<Kind, Kind | 'form'>> = { homework_answers: 'homework', exam_answers: 'exam', online_exam_answers: 'form', review_answers: 'review' }, gaps = all.filter((g) => g === 'form' || !base[g] || !(all as string[]).includes(base[g]));
+  const words = gaps.map((g) => (g === 'form' ? t('لينك الأونلاين', 'online link') : lang === 'en' ? FILE_NAMES[g][1].toLowerCase() : FILE_NAMES[g][0]));
+  const leaf = (kind: Kind, answers: Kind, text: string) => <span className={`leaf${line.files[kind] ? '' : ' gap'}`}>{line.files[answers] && <i />}<b>{text}</b></span>;
+  return <button type="button" className="binder" onClick={onOpen}>
+    <span className="peek" aria-hidden="true">
+      {line.sort === 'lesson' && (line.files.slides ? <span className="pics"><Sign key={fresh} id={line.id} /></span> : <span className="leaf wide gap"><b>{t('السلايدز', 'Slides')}</b></span>)}
+      {line.sort === 'lesson' && leaf('homework', 'homework_answers', t('واجب', 'Work'))}
+      {line.sort !== 'review' && leaf('exam', 'exam_answers', t('امتحان', 'Exam'))}
+      {line.sort !== 'review' && <span className={`leaf tel${line.form ? '' : ' gap'}`}><b>{t('أونلاين', 'Online')}</b></span>}
+      {line.sort === 'review' && leaf('review', 'review_answers', t('مراجعة', 'Review'))}
+    </span>
+    <span className="flap"><b>{name}</b>{title && <span>{title}</span>}{gaps.length ? <small>{t('ناقص: ', 'Missing: ')}{words.join(t('، ', ', '))}</small> : <small className="full"><Icon name="ok" />{t('كامل', 'Complete')}</small>}</span>
+  </button>;
+}
+
+/** The folder opened: every paper of the lesson, with its versions. */
+function Opened({ course, line, name, start, onChange, onClose }: { course: LibraryCourse; line: Line; name: string; start: Kind | 'about'; onChange: (kind: Kind | 'about') => Promise<unknown>; onClose: () => void }) {
+  const { t, lang } = useLanguage(), [at, setAt] = useState(start), panel = useRef<HTMLElement>(null);
+  const pick = (k: Kind | 'about') => { setAt(k); if (matchMedia('(max-width: 860px)').matches) requestAnimationFrame(() => panel.current?.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })); };
+  const state = (has: boolean) => (has ? t('موجود', 'uploaded') : t('ناقص', 'missing')), about = line.sort === 'review' ? t('العنوان', 'Title') : t('العنوان ولينك الأونلاين', 'Title and online link'), linked = line.sort === 'review' ? !!line[lang] : !!line.form;
+  return <Dialog className="big" label={name} onClose={onClose}>
+    <header><h2>{name}{line.sort === 'lesson' && line[lang] && <small>{line[lang]}</small>}</h2><button type="button" className="btn line" onClick={onClose}><Icon name="close" />{t('اقفل', 'Close')}</button></header>
+    <div className="inside">
+      <ul className="leaves">
+        {KINDS[line.sort].map((k) => <li key={k}><button type="button" aria-pressed={at === k} className={line.files[k] ? 'has' : ''} aria-label={`${t(...FILE_NAMES[k])}${t('، ', ', ')}${state(!!line.files[k])}`} onClick={() => pick(k)}><b>{t(...FILE_NAMES[k])}</b><Icon name={line.files[k] ? 'ok' : 'up'} /></button></li>)}
+        <li><button type="button" aria-pressed={at === 'about'} className={linked ? 'has' : ''} onClick={() => pick('about')}><b>{about}</b><Icon name={linked ? 'ok' : 'link'} /></button></li>
+      </ul>
       <section className="side" ref={panel}>
-        {adding ? <><h2 tabIndex={-1}>{t(`إضافة في ترم ${picks.term}`, `Add to term ${picks.term}`)}</h2><LessonForm key={picks.course.id + picks.term} course={picks.course.id} term={picks.term} taken={picks.inTerm} onSaved={again} /></>
-          : cell && line ? <><h2 tabIndex={-1}>{t(...FILE_NAMES[cell.kind])}{t('، ', ', ')}{name(line)}</h2>
-            {!line.files[cell.kind] && line.sort === 'lesson' && <p className="mute">{t('الدرس شغال من غيره، والمهندس شايف إنه لسه بيتجهّز.', 'The lesson works without it. Instructors see that it is in progress.')}</p>}
-            <FilePanel key={cell.lesson + cell.kind} course={picks.course.id} lesson={cell.lesson} kind={cell.kind} onChange={again} />
-            <details><summary>{line.sort === 'review' ? t('العنوان', 'Title') : t('العنوان ولينك الامتحان الأونلاين', 'Title and online exam link')}</summary><LessonForm key={cell.lesson} course={picks.course.id} term={picks.term} line={line} onSaved={again} /></details></>
-            : <><h2>{t('اختار خانة من الجدول', 'Choose a cell in the table')}</h2><p>{t('العلامة معناها الملف موجود. الخانة الفاضية لسه ناقصة.', 'A tick means the file is there. An empty cell is still missing.')}</p></>}
+        {at === 'about' ? <><h3>{about}</h3><LessonForm course={course.id} term={line.term} line={line} onSaved={() => onChange('about')} /></>
+          : <><h3>{t(...FILE_NAMES[at])}</h3>{!line.files[at] && line.sort === 'lesson' && <p>{t('الدرس شغال من غيره، والمهندس شايف إنه لسه بيتجهّز.', 'The lesson works without it. Instructors see that it is in progress.')}</p>}<FilePanel key={at} course={course.id} lesson={line.id} kind={at} onChange={() => void onChange(at)} /></>}
       </section>
     </div>
+  </Dialog>;
+}
+
+/** The Google Form links of one unit, written together. */
+function Links({ course, lines, onSaved, onClose }: { course: LibraryCourse; lines: Line[]; onSaved: () => Promise<unknown>; onClose: () => void }) {
+  const { t, lang } = useLanguage(), toast = useToast(), rowName = useRowName(), [failed, setFailed] = useState<{ id: string; error: unknown }>(), [busy, setBusy] = useState(false);
+  const save = async (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault(); const f = new FormData(e.currentTarget), changed = lines.filter((l) => String(f.get(l.id) ?? '').trim() !== l.form); setFailed(undefined); setBusy(true);
+    let error: { id: string; error: unknown } | undefined;
+    for (const l of changed) { try { await post('lesson/save', { course: course.id, sort: l.sort, term: l.term, unit: l.unit, number: l.number, title_ar: l.ar, title_en: l.en, form: String(f.get(l.id)).trim() }); } catch (err) { error = { id: l.id, error: err }; break; } }
+    await onSaved(); setBusy(false);
+    if (error) return setFailed(error);
+    if (changed.length) toast(t('اللينكات اتحفظت', 'The links were saved')); onClose();
+  };
+  return <Dialog className="big" label={t('لينكات الامتحانات الأونلاين', 'Online exam links')} onClose={onClose}>
+    <header><h2>{t('لينكات الامتحانات الأونلاين', 'Online exam links')}</h2><button type="button" className="btn line" onClick={onClose}><Icon name="close" />{t('اقفل', 'Close')}</button></header>
+    <form className="form" onSubmit={save}>
+      {lines.map((l) => <label key={l.id}>{rowName(l, course.unit)}{l.sort === 'lesson' && l[lang] && <span className="mute">{t('، ', ', ')}{l[lang]}</span>}<input name={l.id} type="url" dir="ltr" maxLength={300} placeholder="https://forms.gle/…" defaultValue={l.form} aria-invalid={failed?.id === l.id || undefined} />{failed?.id === l.id && <span className="err" role="alert">{t(...explain(failed.error))}</span>}</label>)}
+      <button className="btn" disabled={busy}>{busy ? t('بنحفظ…', 'Saving…') : t('احفظ اللينكات', 'Save the links')}</button>
+    </form>
+  </Dialog>;
+}
+
+function Desk({ courses, again }: { courses: LibraryCourse[]; again: () => Promise<unknown> }) {
+  const { t } = useLanguage(), picks = usePicks(courses), { course, term, inTerm, units, unit, set } = picks, rowName = useRowName(), unitWord = useUnitName()(course.unit);
+  const [open, setOpen] = useState<{ spot: string; kind: Kind | 'about' }>(), [dialog, setDialog] = useState<'new' | 'links'>(), [arrived, setArrived] = useState<Arrived[]>(), [over, setOver] = useState(false), [fresh, setFresh] = useState(0), files = useRef<HTMLInputElement>(null), folder = useRef<HTMLInputElement>(null);
+  const here = inTerm.filter((l) => l.unit === unit).sort((a, b) => Number(a.sort !== 'lesson') - Number(b.sort !== 'lesson') || a.number - b.number), line = open && inTerm.find((l) => spotOf(l) === open.spot);
+  const count = (k: Kind | 'form') => inTerm.filter((l) => (missing(l) as string[]).includes(k)).length;
+  const need = ([['slides', t('سلايدز', 'slides')], ['homework', t('واجب', 'homework')], ['exam', t('امتحان', 'exams')], ['form', t('لينك أونلاين', 'online links')]] as const).map(([k, word]) => [count(k), word] as const).filter(([n]) => n);
+
+  // files can be dropped anywhere on the page. Inside an open dialog they belong to the dialog
+  useEffect(() => {
+    const busy = () => !!document.querySelector('dialog[open]'), carries = (e: DragEvent) => e.dataTransfer?.types.includes('Files');
+    const move = (e: DragEvent) => { if (!carries(e)) return; e.preventDefault(); if (!busy()) setOver(true); };
+    const leave = (e: DragEvent) => { if (!e.relatedTarget) setOver(false); };
+    const drop = (e: DragEvent) => { if (!carries(e)) return; e.preventDefault(); setOver(false); if (!busy()) void dropped(e.dataTransfer!).then((all) => { if (all.length) setArrived(all); }); };
+    addEventListener('dragover', move); addEventListener('dragleave', leave); addEventListener('drop', drop);
+    return () => { removeEventListener('dragover', move); removeEventListener('dragleave', leave); removeEventListener('drop', drop); };
+  }, []);
+  const take = (e: React.ChangeEvent<HTMLInputElement>) => { const all = [...e.target.files!].filter((f) => !f.name.startsWith('.')).map((file) => ({ file, path: file.webkitRelativePath || file.name })); e.target.value = ''; if (all.length) setArrived(all); };
+  const changed = async (kind?: Kind | 'about') => { if (kind === 'slides') { forgetCovers(); setFresh((n) => n + 1); } await again(); };
+
+  return <>
+    <section className={`tray${over ? ' over' : ''}`}>
+      <img src="/robot.webp" alt="" width={364} height={533} />
+      <div><h2>{t('ارمي الملفات هنا، وكل ملف هيروح مكانه', 'Drop the files here. Each one finds its place')}</h2><p>{t('الواجبات والامتحانات والمراجعات وإجاباتهم، كلهم مرة واحدة. هتراجعهم قبل الرفع.', 'Homework, exams, reviews and their answers, all together. You check them before they go up.')}</p></div>
+      <div className="row"><button type="button" className="btn" onClick={() => files.current?.click()}><Icon name="up" />{t('اختار ملفات', 'Choose files')}</button><button type="button" className="btn line folder" onClick={() => folder.current?.click()}>{t('اختار فولدر', 'Choose a folder')}</button></div>
+      <input ref={files} type="file" hidden multiple accept="application/pdf" data-many onChange={take} /><input ref={folder} type="file" hidden webkitdirectory="" onChange={take} />
+    </section>
+    <GradeAndTerm courses={courses} picks={picks} />
+    {units.length > 0 && <div className="chaps" role="group" aria-label={unitWord}><span aria-hidden="true">{unitWord}</span>{units.map((n) => { const gap = inTerm.some((l) => l.unit === n && missing(l).some((k) => k !== 'form')); return <button key={n} type="button" aria-label={`${unitWord} ${n}${gap ? t('، ناقصها ملفات', ', files missing') : ''}`} aria-pressed={n === unit} className={gap ? 'lacks' : ''} onClick={() => set({ unit: n })}>{n}</button>; })}</div>}
+    {inTerm.length ? <p className="need">{need.length ? <>{t(`ناقص في ترم ${term}: `, `Missing in term ${term}: `)}{need.map(([n, word], i) => <span key={word}>{i > 0 && t('، ', ', ')}<b>{n}</b> {word}</span>)}</> : t(`ترم ${term} كامل.`, `Term ${term} is complete.`)}</p> : <p>{t('مفيش دروس في الترم ده لسه.', 'No lessons in this term yet.')}</p>}
+    <ul className="cabinet" key={`${course.id} ${term} ${unit}`}>{here.map((l) => <li key={l.id}><Binder line={l} name={rowName(l, course.unit)} fresh={fresh} onOpen={() => setOpen({ spot: spotOf(l), kind: KINDS[l.sort].find((k) => !l.files[k]) ?? KINDS[l.sort][0]! })} /></li>)}</ul>
+    <div className="row">
+      <button type="button" className="btn line" onClick={() => setDialog('new')}><Icon name="plus" />{t('درس أو امتحان جديد', 'New lesson or exam')}</button>
+      {here.some((l) => l.sort !== 'review') && <button type="button" className="btn line" onClick={() => setDialog('links')}><Icon name="link" />{t(`لينكات ${unitWord} ${unit}`, `Links of ${unitWord.toLowerCase()} ${unit}`)}</button>}
+    </div>
+    {open && line && <Opened key={line.id} course={course} line={line} name={rowName(line, course.unit)} start={open.kind} onChange={changed} onClose={() => setOpen(undefined)} />}
+    {dialog === 'links' && <Links course={course} lines={here.filter((l) => l.sort !== 'review')} onSaved={again} onClose={() => setDialog(undefined)} />}
+    {dialog === 'new' && <Dialog className="big slim" label={t('درس أو امتحان جديد', 'New lesson or exam')} onClose={() => setDialog(undefined)}>
+      <header><h2>{t(`إضافة في ترم ${term}`, `Add to term ${term}`)}</h2><button type="button" className="btn line" onClick={() => setDialog(undefined)}><Icon name="close" />{t('اقفل', 'Close')}</button></header>
+      <LessonForm course={course.id} term={term} taken={inTerm} onSaved={async (made) => { await again(); if (!made) return; set({ unit: made.unit }); setDialog(undefined); setOpen({ spot: spotOf(made), kind: KINDS[made.sort][0]! }); }} />
+    </Dialog>}
+    {arrived && <SortFiles arrived={arrived} courses={courses} open={{ course, term }} onChange={again} onClose={() => setArrived(undefined)} />}
   </>;
 }
 
 export function Content() {
   const { t } = useLanguage(), me = useMe()!, { data, error, again } = useLoad(useCallback(loadLibrary, [])), mine = data?.filter((c) => me.edits.includes(c.id));
-  return <div className="wrap">
+  return <div className="wrap wide">
     <div className="hd"><h1>{t('المحتوى', 'Content')}</h1>{me.role === 'supervisor' && <p className="mute">{t('الكورسات اللي المالك سلّمها لك.', 'The courses the owner gave you.')}</p>}</div>
     {error && <p className="err" role="alert">{t(...explain(error))}</p>}
-    {mine && (mine.length ? <Grid courses={mine} again={again} /> : <p>{me.role === 'owner' ? t('ضيف كورس بكالوريا من صفحة الكورسات، وبعده ضيف دروسه هنا.', 'Add a Baccalaureate course on the Courses page, then its lessons here.') : t('المالك لسه ما سلّمكش كورسات.', 'The owner has not given you any courses yet.')}</p>)}
+    {mine && (mine.length ? <Desk courses={mine} again={again} /> : <p>{me.role === 'owner' ? t('ضيف كورس بكالوريا من صفحة الكورسات، وبعده ضيف دروسه هنا.', 'Add a Baccalaureate course on the Courses page, then its lessons here.') : t('المالك لسه ما سلّمكش كورسات.', 'The owner has not given you any courses yet.')}</p>)}
   </div>;
 }

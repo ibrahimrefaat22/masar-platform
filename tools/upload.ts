@@ -15,7 +15,7 @@ import { basename, dirname, join, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 import { chromium, type Page } from '@playwright/test';
 import { SAMPLE_PASSWORD } from '../dev/sample-data.ts';
-import { place, type Place } from './names.ts';
+import { place, type Place } from '../shared/names.ts';
 
 interface CatalogLesson { term: number; unit: number; number: number; ar: string; en: string; zip: string; first: number; count: number }
 interface Catalog { courses: { id: string; folder: string; lessons: CatalogLesson[] }[] }
