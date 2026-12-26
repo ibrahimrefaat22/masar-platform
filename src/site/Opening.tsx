@@ -30,12 +30,18 @@ export function Opening({ hasCourses }: { hasCourses: boolean }) {
       e.preventDefault(); e.stopImmediatePropagation(); if (!e.repeat) go(down);
     }, { capture: true, signal: stop.signal });
     // a short swipe does not leave the page between the two: it is finished in its own direction. Links to other parts are not touched
-    let finger = false, swiped = false, height = 0, down = true, still = 0;
+    let finger = false, swiped = false, height = 0, start = 0, down = true, still = 0;
     const settle = () => { clearTimeout(still); still = setTimeout(() => { if (!finger && swiped && scrollY > 2 && scrollY < el.offsetHeight - 2 && !calm() && !document.body.classList.contains('flat')) go(down); }, 140); };
     if (matchMedia('(pointer: coarse)').matches) {
-      addEventListener('touchstart', (e) => { finger = true; swiped = false; height = e.touches[0]!.clientY; }, { passive: true, signal: stop.signal });
+      addEventListener('touchstart', (e) => { finger = true; swiped = false; start = height = e.touches[0]!.clientY; }, { passive: true, signal: stop.signal });
       addEventListener('touchmove', (e) => { const y = e.touches[0]!.clientY; if (Math.abs(y - height) > 3) { down = y < height; height = y; } swiped = true; }, { passive: true, signal: stop.signal });
-      for (const end of ['touchend', 'touchcancel'] as const) addEventListener(end, () => { finger = false; settle(); }, { passive: true, signal: stop.signal });
+      addEventListener('touchcancel', () => { finger = false; settle(); }, { passive: true, signal: stop.signal });
+      addEventListener('touchend', (e) => {
+        finger = e.touches.length > 0;
+        // a very slow phone may report only where the finger started and where it left, and the page has not moved at all
+        if (!swiped && !finger && scrollY <= 2 && start - e.changedTouches[0]!.clientY > 40 && !document.querySelector('dialog[open]') && !calm() && !document.body.classList.contains('flat')) go(true);
+        else settle();
+      }, { passive: true, signal: stop.signal });
       addEventListener('scroll', settle, { passive: true, signal: stop.signal });
     }
     return () => { here.disconnect(); stop.abort(); clearTimeout(still); document.body.classList.remove('on-open'); };
