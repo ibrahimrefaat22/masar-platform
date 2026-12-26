@@ -15,7 +15,7 @@ const TEXT: Record<string, [ar: string, en: string]> = {
   password_unchanged: ['البيانات اتحفظت، بس الباسورد ما اتغيّرش. جرّب تاني.', 'The details were saved, but the password did not change. Try again.'],
   lesson_exists: ['الدرس ده موجود في الترم ده. افتحه من وحدته.', 'This lesson is already in this term. Open it from its unit.'],
   lesson_incomplete: ['راجع اللينك. لازم يكون لينك Google Form.', 'Check the link. It must be a Google Form link.'],
-  course_exists: ['الكود ده مستخدم لكورس تاني.', 'Another course uses this code.'],
+  course_exists: ['اللينك ده مستخدم لكورس تاني. غيّره.', 'Another course uses this link. Change it.'],
   storage_full: ['مساحة المتصفح خلصت. فضّي مساحة وجرّب تاني.', 'The browser is out of space. Free some and try again.'],
 };
 export const explain = (error: unknown): [string, string] => TEXT[error instanceof Error ? error.message : ''] ?? ['حصلت مشكلة. جرّب تاني.', 'Something went wrong. Try again.'];

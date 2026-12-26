@@ -7,7 +7,7 @@ import { useScene } from '../scene.ts';
 import { loadCourses, lookOf } from './catalog.ts';
 import { Footer, Header } from './Header.tsx';
 
-function Object3D({ object }: { object: string }) {
+export function Object3D({ object }: { object: string }) {
   const [host] = useScene(async (el, signal) => { const { mountObject } = await import('../scenes/objects.js'); signal.throwIfAborted(); mountObject(el, { object, signal }); }, object);
   return <div className="slot" ref={host} />;
 }

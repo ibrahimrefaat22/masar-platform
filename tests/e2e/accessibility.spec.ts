@@ -27,6 +27,7 @@ for (const lang of ['ar', 'en']) test.describe(lang, () => {
   });
   test('management pages', async ({ page }) => {
     await signIn(page, 'owner'); await switchTo(page);
-    for (const [path, open] of [['/content', '.binder'], ['/manage-courses', '.staff .btn'], ['/accounts', '.staff li:nth-child(2) .btn']] as const) { await page.goto(path); await page.locator(open).first().click(); await page.locator('.side :is(h2, h3)').first().waitFor(); await check(page, path); }
+    for (const [path, open] of [['/content', '.binder'], ['/accounts', '.staff li:nth-child(2) .btn']] as const) { await page.goto(path); await page.locator(open).first().click(); await page.locator('.side :is(h2, h3)').first().waitFor(); await check(page, path); }
+    for (const path of ['/manage-courses', '/manage-courses?course=bac2', '/manage-courses?new']) { await page.goto(path); await page.locator('h1').waitFor(); await page.waitForLoadState('networkidle'); await check(page, path); }
   });
 });

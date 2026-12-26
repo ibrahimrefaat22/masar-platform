@@ -122,27 +122,73 @@ test('the owner adds an account, stops it and starts it again', async ({ page, b
   await theirs.context().close();
 });
 
-test('a hidden course is not on the site, and a course without prices is not published', async ({ page }) => {
+const onSite = (page: Page) => page.evaluate(() => fetch('/api/courses').then((r) => r.json()).then((l) => l.map((c: { id: string }) => c.id) as string[]));
+
+test('a new course is hidden until its ages and prices are written, then visitors see what was typed', async ({ page }) => {
   await signIn(page, 'owner');
   await page.goto('/manage-courses');
-  await page.getByRole('button', { name: 'كورس جديد' }).click();
-  await page.getByLabel(/^كود الكورس/).fill('trial');
-  await page.getByLabel('الاسم بالعربي').fill('كورس تجربة');
-  await page.getByLabel('الاسم بالإنجليزي').fill('Trial course');
+  await page.getByRole('link', { name: 'كورس جديد' }).click();
+  await expect(page.getByRole('button', { name: 'احفظ الكورس' })).toBeDisabled();
+  await page.getByLabel('الاسم بالإنجليزي').fill('Trial Course 2');
+  await expect(page.getByLabel('لينك الصفحة')).toHaveValue('trial-course-2');
   await page.getByRole('button', { name: 'احفظ الكورس' }).click();
-  await expect(page.getByRole('button', { name: 'عدّل كورس تجربة' })).toBeVisible();
-  const shown = () => page.evaluate(() => fetch('/api/courses').then((r) => r.json()).then((l) => l.some((c: { id: string }) => c.id === 'trial')));
-  expect(await shown()).toBe(false);
+  await expect(page.getByRole('alert')).toContainText('بالعربي'); await expect(page.getByLabel('الاسم بالعربي')).toBeFocused();
+  await page.getByLabel('الاسم بالعربي').fill('كورس تجربة');
+  await page.getByRole('button', { name: 'احفظ الكورس' }).click();
+  await expect(page).toHaveURL(/course=trial-course-2/); await expect(page.getByText('كله محفوظ')).toBeVisible();
+  expect(await onSite(page)).not.toContain('trial-course-2');
   await page.getByLabel('ظاهر في الموقع').check();
   await page.getByRole('button', { name: 'احفظ الكورس' }).click();
-  await expect(page.getByRole('alert')).toContainText('ما يتنشرش');
-  expect(await shown()).toBe(false);
+  await expect(page.getByRole('alert')).toContainText('سعر الشهر'); await expect(page.getByLabel('من سن')).toBeFocused();
+  expect(await onSite(page)).not.toContain('trial-course-2');
+  for (const [label, value] of [['من سن', '٩'], ['لحد سن', '12'], ['سعر الشهر بالجنيه', '100'], ['سعر السيشن بالجنيه', '25']] as const) await page.getByLabel(label).fill(value);
+  await page.getByRole('button', { name: 'خطوة كمان' }).click();
+  await page.getByLabel('الخطوة 1 بالعربي').fill('البداية');
+  await page.getByRole('button', { name: 'احفظ الكورس' }).click();
+  await expect(page.getByRole('alert')).toContainText('باللغتين');
+  await page.getByLabel('الخطوة 1 بالإنجليزي').fill('The start');
+  await page.getByRole('button', { name: 'احفظ الكورس' }).click();
+  await expect(page.getByText('كله محفوظ')).toBeVisible();
+  await page.goto('/courses/trial-course-2');
+  await expect(page.locator('h1')).toHaveText('كورس تجربة'); await expect(page.getByText('9 لـ 12')).toBeVisible(); await expect(page.getByText('البداية')).toBeVisible();
+});
+
+test('the owner shows and hides a course with its switch, and changes the order', async ({ page }) => {
+  // two courses of its own, because the other tests read the same site at the same time
+  const names = ['الأول', 'التاني'], mine = async () => (await page.evaluate(() => fetch('/api/owner/courses').then((r) => r.json()).then((l) => l.map((c: { id: string }) => c.id) as string[]))).filter((id) => id.startsWith('order-'));
+  await signIn(page, 'owner');
+  await page.evaluate(async (names) => { for (const [i, name] of names.entries()) await fetch('/api/owner/courses', { method: 'POST', body: JSON.stringify({ id: `order-${i}`, type: 'prog', name_ar: name, name_en: `Order ${i}`, stops: [], age_from: 24, age_to: 25, price_month: 100, price_session: i ? null : 25, position: 90 + i }) }); }, names);
+  await page.goto('/manage-courses');
+  const shown = page.getByRole('switch', { name: 'الأول ظاهر في الموقع' }), shop = (name: string) => page.locator('.shop', { hasText: name });
+  await shown.click(); await expect(shown).toHaveAttribute('aria-checked', 'true'); await expect(shown).toBeEnabled(); expect(await onSite(page)).toContain('order-0');
+  await shown.click(); await expect(shown).toHaveAttribute('aria-checked', 'false'); await expect(shown).toBeEnabled(); expect(await onSite(page)).not.toContain('order-0');
+  await expect(page.getByRole('switch', { name: 'التاني ظاهر في الموقع' })).toBeDisabled(); await expect(shop('التاني')).toContainText('ناقص: سعر السيشن');
+  await page.getByRole('button', { name: 'أخّر الأول' }).click();
+  await expect.poll(mine).toEqual(['order-1', 'order-0']);
+  await expect(page.getByRole('button', { name: 'قدّم الأول' })).toBeEnabled();
+  await shop('الأول').dragTo(shop('التاني'));
+  await expect.poll(mine).toEqual(['order-0', 'order-1']);
+});
+
+test('leaving a course with unsaved words asks first', async ({ page }) => {
+  await signIn(page, 'owner');
+  await page.goto('/manage-courses?course=ai');
+  await page.getByLabel('الوصف بالعربي').fill('كلام جديد');
+  await page.getByRole('link', { name: 'كل الكورسات' }).click();
+  await page.getByRole('button', { name: 'كمّل تعديل' }).click();
+  await expect(page.getByLabel('الوصف بالعربي')).toHaveValue('كلام جديد');
+  await page.getByRole('link', { name: 'كل الكورسات' }).click();
+  await page.getByRole('button', { name: 'اخرج من غير حفظ' }).click();
+  await expect(page.getByRole('link', { name: 'عدّل ذكاء اصطناعي' })).toBeVisible();
+  await page.goto('/manage-courses?course=ai'); await expect(page.getByLabel('الوصف بالعربي')).not.toHaveValue('كلام جديد');
+  await page.getByLabel('الوصف بالعربي').fill('كلام جديد');
+  await page.getByRole('button', { name: 'خروج' }).click(); await expect(page).toHaveURL(/\/sign-in$/);
 });
 
 test('management pages fit a 360 px phone', async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 740 });
   await signIn(page, 'owner');
-  for (const path of ['/content', '/manage-courses', '/accounts']) { await page.goto(path); await expect(page.locator('h1')).toBeVisible(); await page.waitForLoadState('networkidle'); expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), path).toBeLessThanOrEqual(0); }
+  for (const path of ['/content', '/manage-courses', '/manage-courses?course=bac2', '/manage-courses?new', '/accounts']) { await page.goto(path); await expect(page.locator('h1')).toBeVisible(); await page.waitForLoadState('networkidle'); expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), path).toBeLessThanOrEqual(0); }
 });
 
 test('a number or code already in use is refused', async ({ page }) => {
@@ -153,8 +199,8 @@ test('a number or code already in use is refused', async ({ page }) => {
   await page.getByRole('button', { name: 'ضيفه' }).click();
   await expect(page.getByRole('alert')).toContainText('موجود في الترم ده');
   await page.goto('/manage-courses');
-  await page.getByRole('button', { name: 'كورس جديد' }).click();
-  await page.getByLabel(/^كود الكورس/).fill('python'); await page.getByLabel('الاسم بالعربي').fill('أ'); await page.getByLabel('الاسم بالإنجليزي').fill('A');
+  await page.getByRole('link', { name: 'كورس جديد' }).click();
+  await page.getByLabel('الاسم بالعربي').fill('أ'); await page.getByLabel('الاسم بالإنجليزي').fill('Python');
   await page.getByRole('button', { name: 'احفظ الكورس' }).click();
   await expect(page.getByRole('alert')).toContainText('مستخدم لكورس تاني');
 });
