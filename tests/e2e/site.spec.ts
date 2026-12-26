@@ -77,7 +77,7 @@ test('the 3D starts when the page opens part of the way down', async ({ page }) 
   const seen = problems(page);
   await page.goto('/');
   await page.locator('.pin canvas').waitFor();
-  await page.evaluate(() => scrollTo({ top: innerHeight * 3, behavior: 'instant' }));
+  await page.evaluate(() => scrollTo({ top: innerHeight, behavior: 'instant' }));
   await page.reload();
   await page.locator('.pin canvas').waitFor();
   await page.waitForTimeout(1500);
@@ -88,7 +88,7 @@ test('the 3D starts when the page opens part of the way down', async ({ page }) 
   expect(seen).toEqual([]);
 });
 
-test('each station leads to its course, and the road can be skipped', async ({ page }) => {
+test('each station leads to its course, and the road is one screen that moves with its buttons', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/');
   await page.locator('.pin canvas').waitFor();
@@ -100,8 +100,13 @@ test('each station leads to its course, and the road can be skipped', async ({ p
   await page.getByRole('link', { name: 'شوف كورس بايثون' }).click();
   await expect(page.getByRole('heading', { level: 1, name: 'بايثون' })).toBeVisible();
   await page.goto('/');
-  await page.getByRole('link', { name: 'عدّي الطريق' }).click();
-  await expect(page.locator('#ager')).toBeInViewport();
+  await page.getByRole('button', { name: 'ابدأ الطريق' }).click();
+  await expect(page.locator('.halts [aria-current=true]')).toHaveText('سكراتش');
+  await page.getByRole('button', { name: 'المحطة اللي بعدها' }).click();
+  await expect(page.locator('.halts [aria-current=true]')).toHaveText('تصميم مواقع');
+  await page.getByRole('button', { name: 'المحطة اللي قبلها' }).click();
+  await expect(page.locator('.halts [aria-current=true]')).toHaveText('سكراتش');
+  expect(await page.evaluate(() => document.querySelector<HTMLElement>('#trip')!.offsetHeight / innerHeight)).toBe(1);
 });
 
 test('the menu on a phone leads to every part, also from a course page', async ({ page }) => {

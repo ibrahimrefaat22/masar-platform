@@ -1,6 +1,5 @@
-/* Hero: the robot drives past six course stations. One scroll takes it to the next station, always in order, and passes a switch that turns the page dark. */
+/* The road: the robot drives past six course stations in one screen. The buttons, the arrow keys and a swipe move it. The page scrolls past as usual. */
 import gsap from 'gsap';
-import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { CALM, ease, lin, LITE, makeRobot, mat, mesh, rbox, stage, THREE } from './kit.js';
 
 const $ = (s, r) => r.querySelector(s), $$ = (s, r) => [...r.querySelectorAll(s)];
@@ -9,8 +8,6 @@ export function mountRoad(trip, { lang, onNear, signal }) {
 let EN=lang==='en';
 const pin=$('.pin',trip), says=$$('.say',trip), NS=7;
 let cur=0, near=0, dark=false, want=0, jump=false; // want: the station the visitor asked for
-const max=()=>trip.offsetHeight-innerHeight;
-const goTo=i=>{ want=i; scrollTo({top:trip.offsetTop+max()*i/(NS-1),behavior:'instant'}); };
 const mark=i=>{ if(i===near) return; near=i; onNear(i); };
 const setBar=on=>{ dark=on; pin.classList.toggle('night',on); document.body.classList.toggle('bar-night',on); };
 
@@ -179,18 +176,6 @@ const S=stage(pin,{signal});
  /* ---------- driving ---------- */
  let target=0, hold=9, s=ST[0], v=0, narrow=false, intro=CALM.matches?0:1, mx=0, my=0, sx=0, sy=0, lit=-1, lean=0, turn=0, roll=0, iris=null, W=1, H=1;
  S.onsize=(w,h)=>{ W=w; H=h; narrow=w/h<.95; cam.fov=narrow?40:34; }; addEventListener('pointermove',e=>{ mx=e.clientX/innerWidth-.5; my=e.clientY/innerHeight-.5; },{signal});
- // set before the trigger: it reports at once when the page opens part of the way down
- let loose=-1e9, last=-1e9, sum=0, used=false;
- G.registerPlugin(ScrollTrigger); const trigger=ScrollTrigger.create({trigger:trip,start:'top top',end:'bottom bottom',onUpdate:e=>{ if(!trip.offsetHeight) return; const i=Math.round(e.progress*(NS-1)); if(performance.now()-loose<220&&Math.abs(i-target)>1) goTo(target+Math.sign(i-target)); else want=i; }});
- // wheel and trackpad: one gesture is one station; a gesture made while the robot drives is remembered, the rest is ignored
- const rested=()=>target===want&&!iris&&hold>.35;
- const step=k=>{ const i=clamp(want+k,0,NS-1); if(i===want) return false; goTo(i); return true; };
- addEventListener('wheel',e=>{ if(CALM.matches||e.ctrlKey||document.querySelector('dialog[open]')||Math.abs(e.deltaX)>Math.abs(e.deltaY)||!e.deltaY) return;
-  const y=scrollY-trip.offsetTop, d=e.deltaY*(e.deltaMode===1?30:e.deltaMode===2?600:1), now=performance.now(); if(y<-2||y>max()+2) return;
-  if(rested()&&want===(d>0?NS-1:0)) return; if(!e.cancelable){ loose=now; return; } e.preventDefault();
-  if(now-last>170||sum*d<0){ sum=0; used=false; } last=now; if(rested()) used=false; if(used||target!==want||Math.abs(d)<3) return;
-  sum+=d; if(Math.abs(sum)>30){ step(Math.sign(sum)); sum=0; used=true; } },{passive:false,signal});
- addEventListener('keydown',e=>{ const k={ArrowDown:1,PageDown:1,' ':e.shiftKey?-1:1,ArrowUp:-1,PageUp:-1}[e.key], y=scrollY-trip.offsetTop; if(!k||CALM.matches||e.metaKey||e.ctrlKey||e.altKey||e.target.closest?.('button,a,input,select,textarea,dialog')||y<-2||y>max()+2) return; if(want===(k>0?NS-1:0)) return; e.preventDefault(); if(!e.repeat&&target===want) step(k); },{signal});
  // the road is off screen: put the robot where the page is, so that coming back finds it in the right place
  const away=new IntersectionObserver(([e])=>{ if(!e.isIntersecting){ target=want; s=ST[want]; v=0; iris=wave=null; jump=false; night=s>SW?1:0; r.domElement.style.clipPath=''; setBar(!!night); } }); away.observe(trip);
  const look=new V(), P=new V(), dir=new V();
@@ -249,9 +234,10 @@ const S=stage(pin,{signal});
   if(iris){ cam.updateMatrixWorld(); dir.copy(p); dir.y+=1.4; dir.project(cam); const full=Math.hypot(W,H), k=iris.out?ease(clamp(iris.t)):1-ease(clamp(iris.t)); r.domElement.style.clipPath=`circle(${(k*full).toFixed(1)}px at ${((dir.x+1)/2*W).toFixed(1)}px ${((1-dir.y)/2*H).toFixed(1)}px)`; if(iris.out&&iris.t>=1){ iris=null; r.domElement.style.clipPath=''; } }
  };
  S.size();
- signal.addEventListener('abort',()=>{ trigger.kill(); away.disconnect(); setBar(false); G.killTweensOf(says.flatMap(s=>[s,...$$('*',s)])); },{once:true});
+ signal.addEventListener('abort',()=>{ away.disconnect(); setBar(false); G.killTweensOf(says.flatMap(s=>[s,...$$('*',s)])); },{once:true});
  return {
-  goTo:i=>{ jump=true; goTo(i); },
+  goTo:i=>{ jump=true; want=i; },
+  step:k=>{ want=clamp(want+k,0,NS-1); },
   setLang(l){ EN=l==='en'; relabel(); if(cur>=0&&trip.offsetHeight) enter(cur); }
  };
 }

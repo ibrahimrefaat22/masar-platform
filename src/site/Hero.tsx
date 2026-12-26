@@ -20,7 +20,9 @@ const STATIONS: { course?: string; name: [string, string]; title?: [string, stri
 const Moving = ({ text }: { text: string }) => text.split(' ').flatMap((word, i) => [i ? ' ' : '', <span className="w" key={i}>{word}</span>]);
 
 export function Hero({ courses, onBac }: { courses: Course[]; onBac: () => void }) {
-  const { lang, t } = useLanguage(), [near, setNear] = useState(0), first = useRef(true);
+  const { lang, t } = useLanguage(), [near, setNear] = useState(0), first = useRef(true), finger = useRef<number | null>(null), last = STATIONS.length - 1;
+  const step = (by: 1 | -1) => road.current?.step(by), forward = lang === 'en' ? 'ArrowRight' : 'ArrowLeft', back = lang === 'en' ? 'ArrowLeft' : 'ArrowRight';
+  const factsOf = (id?: string) => { const c = courses.find((x) => x.id === id); return c && <p className="cost">{t(`من ${c.from} لـ ${c.to} سنة، ${c.month} جنيه في الشهر`, `Ages ${c.from} to ${c.to}, ${c.month} EGP a month`)}</p>; };
   const now = useRef(lang); now.current = lang;
   const [trip, road] = useScene<Road>(async (host, signal) => {
     const { mountRoad } = await import('../scenes/road.js');
@@ -35,20 +37,25 @@ export function Hero({ courses, onBac }: { courses: Course[]; onBac: () => void 
     return () => { seen.disconnect(); document.body.classList.remove('bar-solid'); };
   }, [trip]);
 
-  return <div id="trip" ref={trip}>
-    {STATIONS.map((_, i) => <i key={i} style={{ top: `${i * 100}svh` }} />)}
-    <div className="pin">
+  return <div id="trip" ref={trip} onKeyDown={(e) => { if (e.key === forward) step(1); else if (e.key === back) step(-1); }}>
+    <div className="pin"
+      onPointerDown={(e) => { finger.current = e.pointerType === 'mouse' ? null : e.clientX; }}
+      onPointerCancel={() => { finger.current = null; }}
+      onPointerUp={(e) => { const moved = e.clientX - (finger.current ?? e.clientX); finger.current = null; if (Math.abs(moved) > 40) step((moved > 0) === (lang === 'ar') ? 1 : -1); }}>
       {STATIONS.map((s, i) => {
         return <div key={i} className={`say s${i}${i ? '' : ' on'}`}>
           <h2 key={`t${lang}`}><Moving text={t(...(s.title ?? s.name))} /></h2>
           <p key={`p${lang}`}><Moving text={t(...s.text)} /></p>
+          {factsOf(s.course)}
+          {!i && <button type="button" className="go" onClick={() => step(1)}>{t('ابدأ الطريق', 'Start the road')}</button>}
           {courses.some((c) => c.id === s.course) && <Link className="go" viewTransition to={`/courses/${s.course}`}>{t(`شوف كورس ${s.name[0]}`, `See the ${s.name[1]} course`)}</Link>}
-          {i === STATIONS.length - 1 && courses.some((c) => c.type === 'bac') && <a className="go" href="#courses" onClick={onBac}>{t('شوف كورسات البكالوريا', 'See the Baccalaureate courses')}</a>}
+          {i === last && courses.some((c) => c.type === 'bac') && <a className="go" href="#courses" onClick={onBac}>{t('شوف كورسات البكالوريا', 'See the Baccalaureate courses')}</a>}
         </div>;
       })}
       <nav className="stops" aria-label={t('المحطات', 'Stations')}>
-        {STATIONS.map((s, i) => <button key={i} type="button" aria-current={i === near} onClick={() => road.current?.goTo(i)}><span>{t(...s.name)}</span></button>)}
-        <a className="skip" href={courses.length ? '#courses' : '#why'} aria-label={t('عدّي الطريق', 'Skip the road')}><Icon name="down" /><span>{t('عدّي', 'Skip')}</span></a>
+        <button type="button" className="hop" disabled={!near} aria-label={t('المحطة اللي قبلها', 'Previous station')} onClick={() => step(-1)}><Icon name={t('next', 'prev') as 'next' | 'prev'} /></button>
+        <div className="halts">{STATIONS.map((s, i) => <button key={i} type="button" aria-current={i === near} onClick={() => road.current?.goTo(i)}><span>{t(...s.name)}</span></button>)}</div>
+        <button type="button" className="hop" disabled={near === last} aria-label={t('المحطة اللي بعدها', 'Next station')} onClick={() => step(1)}><Icon name={t('prev', 'next') as 'next' | 'prev'} /></button>
       </nav>
     </div>
   </div>;

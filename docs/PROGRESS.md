@@ -26,6 +26,7 @@ The working list. Update it with every commit. Resume from the first step that i
 | 20 | Content page (DEC-100) | Each lesson is a folder with its papers standing out and its gaps in words. Many PDFs or a whole folder can be dropped at once: each finds its place from its name, and is checked before it goes up. The online exam links of a unit are written together | Done 2026-12-26 |
 | 21 | Courses page (DEC-100) | The courses are a street of shop windows in the order visitors see them, each with its 3D object. A switch shows or hides a course and the shutter comes down. Drag or use the arrows to change the order. A course is written on its own page, right where visitors read it: names, descriptions, ages, prices, steps in both languages and free slides. What is missing is said in words, and leaving with unsaved changes asks first | Done 2026-12-26 |
 | 22 | Accounts page (DEC-100) | Each account is a badge on a rail with a robot for its role: the instructor holds a pointer, the supervisor a clipboard, the owner a key. A stopped account sleeps. Each role says in words what it may do. A password can be suggested, and the sign-in details are shown once, ready to copy and send | Done 2026-12-26 |
+| 23 | The road is one screen: buttons, arrows, keys and a swipe move the robot, and the page scrolls past it. Each stop shows the ages and the price. Next: separate pages and a new menu | Done | Done |
 
 ## Rules while working
 
