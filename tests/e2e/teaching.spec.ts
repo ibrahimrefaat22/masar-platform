@@ -61,7 +61,9 @@ for (const idea of [1, 2, 3]) test(`sign-in idea ${idea} refuses a wrong passwor
   await expect(page.getByRole('alert')).toBeVisible();
   await page.getByLabel('الباسورد', { exact: true }).fill(SAMPLE_PASSWORD); await page.keyboard.press('Enter');
   await expect(page).toHaveURL(/\/home$/);
-  await expect(page.getByRole('heading', { level: 1 })).toContainText('نشرح درس');
+  // by name: the address changes a moment before the page does, and the site behind idea 3 has a heading too
+  await expect(page.getByRole('heading', { level: 1, name: /نشرح درس/ })).toBeVisible();
+  await expect(page.locator('.gate, .behind')).toHaveCount(0);
 });
 
 test('slides cross over, fill the screen, and the controls step aside', async ({ page }) => {
