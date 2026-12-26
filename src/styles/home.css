@@ -125,8 +125,8 @@ footer h2{font-size:17px;margin-bottom:8px}.fcols>:not(.fmark)>:is(a,button,p){d
 @media(max-width:400px){#types .seg button{padding:0 5px}[lang=en] #types .seg button{font-size:13px;padding:0 3px}}
 
 /* the first screen, three ideas for review (/?opening) */
-main>#open{position:relative;height:100vh;height:100svh;min-height:600px;padding:0;overflow:hidden;background:linear-gradient(#DFE8D6,#F1F5EC 62%,var(--paper));--c:236 241 230}main>#open.workshop{background:#0D0D0D;color:#fff;--c:13 13 13}main>#open.wish{background:#DDE8D3;--c:221 232 211}
-@media(pointer:coarse){#open{scroll-snap-align:start;scroll-snap-stop:always}}
+main>#open{position:relative;height:100vh;height:100svh;min-height:600px;padding:0;overflow:hidden;background:linear-gradient(#DFE8D6,#F1F5EC 62%,var(--paper));--c:236 241 230}main>#open.workshop{background:#0D0D0D;color:#fff;--c:13 13 13}main>#open.letters{background:#0A0A0A;color:#fff;--c:10 10 10}main>#open.wish{background:#DDE8D3;--c:221 232 211}
+@media(pointer:coarse){#open{scroll-snap-align:start;scroll-snap-stop:always}html:has(body.on-open){scroll-snap-type:y mandatory}}
 #open .gl canvas{position:absolute;inset:0;width:100%;height:100%}#open.academy .gl{mask-image:linear-gradient(#000 84%,transparent)}
 .hello{position:absolute;z-index:2;right:5vw;top:50%;translate:0 -52%;width:min(560px,40vw)}.hello::before{content:"";position:absolute;z-index:-1;inset:-80px -90px;background:radial-gradient(closest-side,rgb(var(--c)/.9) 40%,rgb(var(--c)/.6) 68%,rgb(var(--c)/0));pointer-events:none}
 .hello h1{font-size:clamp(42px,5vw,76px);line-height:1.22;letter-spacing:-.02em}[lang=en] .hello h1{font-size:clamp(36px,4.2vw,62px);line-height:1.1}.wish .hello h1{font-size:clamp(46px,6vw,92px)}[lang=en] .wish .hello h1{font-size:clamp(38px,4.6vw,68px)}
@@ -135,9 +135,15 @@ main>#open{position:relative;height:100vh;height:100svh;min-height:600px;padding
 .again{display:inline-flex;align-items:center;gap:10px;margin-top:14px;font-weight:600;color:#DCDCDC}.again:hover{color:#fff}
 .wishes{display:flex;flex-wrap:wrap;gap:10px;margin-top:22px}.wishes button{min-height:56px;padding:0 24px;border-radius:18px;background:var(--paper);font-weight:800;font-size:21px;transition:background .25s,color .25s,translate .25s}.wishes button:hover{translate:0 -3px}.wishes button[aria-pressed=true]{background:var(--ink);color:#fff}
 .hello>*{animation:hello .8s cubic-bezier(.2,.9,.2,1) both}.hello>:nth-child(2){animation-delay:.1s}.hello>:nth-child(3){animation-delay:.2s}.hello>:nth-child(4){animation-delay:.3s}@keyframes hello{from{opacity:0;translate:0 36px}}
-.pick{position:absolute;z-index:3;bottom:16px;left:50%;translate:-50% 0;display:flex;align-items:center;gap:4px;max-width:calc(100% - 24px);padding:4px 16px;border:2px dashed #8A938C;border-radius:18px;background:var(--paper);color:var(--ink);font-size:15px;white-space:nowrap}.pick button{padding:0 12px;border-radius:12px;font-weight:600}.pick button[aria-pressed=true]{background:var(--stone);font-weight:800}
-body:has(#open.here) .bar{background:none}body:has(#open.workshop.here) .bar{color:#fff}body:has(#open.workshop.here) .bar .cta{background:#fff;color:var(--ink)}body:has(#open.here) .bar .float{display:none}
-@media(max-width:1000px){body:has(#open.here) .bar .wide{display:inline-flex}}
+.compare{position:absolute;z-index:3;bottom:16px;left:50%;translate:-50% 0;display:flex;align-items:center;gap:4px;max-width:calc(100% - 24px);padding:4px 16px;border:2px dashed #8A938C;border-radius:18px;background:var(--paper);color:var(--ink);font-size:15px;white-space:nowrap}.compare button{padding:0 12px;border-radius:12px;font-weight:600}.compare button[aria-pressed=true]{background:var(--stone);font-weight:800}
+body.on-open .bar{background:none}body.on-open.open-dark:not(.open-lit) .bar{color:#fff}body.on-open.open-dark:not(.open-lit) .bar .cta{background:#fff;color:var(--ink)}body.on-open .bar .float{display:none}
+@media(max-width:1000px){body.on-open .bar .wide{display:inline-flex}}
 @media(max-width:860px){.hello{left:20px;right:20px;top:88px;translate:0;width:auto}.hello::before{inset:-88px -20px -30px;background:linear-gradient(rgb(var(--c)) 78%,rgb(var(--c)/0))}.hello h1,[lang=en] .hello h1{font-size:clamp(33px,9.6vw,46px)}.wish .hello h1,[lang=en] .wish .hello h1{font-size:clamp(36px,11vw,54px)}.hello p{margin-top:8px;font-size:16px}.calls{margin-top:14px;gap:8px}.calls .ask{display:none}.calls>*{min-height:48px;padding:0 16px;font-size:15px}.wishes{margin-top:10px;gap:6px}.wishes button{min-height:44px;padding:0 13px;font-size:16px;border-radius:14px}.again{margin-top:2px;font-size:15px}
- .pick{bottom:10px;padding:2px 6px;font-size:13px}.pick span{display:none}.pick button{padding:0 8px}}
+ .compare{bottom:10px;padding:2px 6px;font-size:13px}.compare span{display:none}.compare button{padding:0 8px}}
+/* the letters: the words wait for the name, and the light of the road grows from the floor */
+.dawn{display:none}.letters .dawn{display:block;position:absolute;inset:0;z-index:3;pointer-events:none;background:radial-gradient(ellipse 130% 150% at 32% 108%,var(--paper) calc(var(--p,0)*190% - 45%),rgb(253 253 252/.55) calc(var(--p,0)*190% - 24%),rgb(200 245 90/.1) calc(var(--p,0)*190% - 10%),transparent calc(var(--p,0)*190%))}
+@media(max-width:860px){.compare{white-space:nowrap}.compare>:not(button){display:none}.compare button{padding-inline:7px!important;font-size:11px!important}}
+.letters .hello p{color:#E6E6E6}.letters .calls .go{background:var(--lime);color:var(--ink)}.letters:not(.told) .hello{opacity:0;pointer-events:none}.letters:not(.told) .hello *{animation:none}
+.letters .hello>h1{animation:none}.letters h1 .w{animation:word .75s cubic-bezier(.2,1.5,.4,1) both;animation-delay:calc(var(--i)*.13s)}.letters .hello>:nth-child(2){animation-delay:.6s}.letters .hello>:nth-child(3){animation-delay:.75s}@keyframes word{from{opacity:0;transform:translateY(-60px) rotate(-10deg) scale(.7)}}
+.flat .letters .hello{opacity:1!important}
 .flat #open{height:auto;min-height:0;padding:120px 0 60px}.flat .hello{position:static;translate:0;width:auto;margin-inline:20px}

@@ -134,10 +134,13 @@ test('the ideas for the first screen can be compared, and the page itself has no
   await page.goto('/'); await expect(page.locator('#open')).toHaveCount(0);
   await page.goto('/?opening');
   await page.locator('#open canvas').waitFor();
+  await expect(page.getByRole('heading', { name: 'بيستخدم التكنولوجيا؟ خلّيه يعملها.' })).toBeVisible();
+  await expect(page.locator('#open.told')).toBeVisible();
+  await page.locator('.compare button').nth(1).click();
   await expect(page.getByRole('heading', { name: 'أهلاً بيك في أكاديمية مسار' })).toBeVisible();
-  await page.locator('.pick button').nth(1).click();
+  await page.locator('.compare button').nth(2).click();
   await page.getByRole('button', { name: 'فكّه وخلّيه يتركّب تاني' }).click();
-  await page.locator('.pick button').nth(2).click();
+  await page.locator('.compare button').nth(3).click();
   await page.locator('.wishes').getByRole('button', { name: 'روبوت' }).click();
   await expect(page.locator('.wishes [aria-pressed=true]')).toHaveText('روبوت');
   expect(seen).toEqual([]);
