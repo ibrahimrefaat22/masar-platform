@@ -18,6 +18,7 @@ The working list. Update it with every commit. Resume from the first step that i
 | 12 | First design changes (DEC-93) | New sign-in page, a home page after sign-in, sharper slides on the whole screen, cross-fade between slides, movement between pages and on buttons | Done 2026-12-26 |
 | 13 | Site and home linked (DEC-94) | Anyone signed in opens the public site and returns, without signing out | Done 2026-12-26 |
 | 14 | Sign-in page (DEC-94) | The owner chose two of the three ideas together: the form opens over the public site, and the robot looks over it and hides from the password (DEC-95). The other ideas and the old page are removed | Done 2026-12-26 |
+| 15 | Landing page in a new order (DEC-96) | Road with a course button at each station and a skip, courses, why Masar, the session, game, questions, three steps, full footer, phone menu, fixed WhatsApp button, privacy page, picture for shared links. Sections without real content stay hidden | Done 2026-12-26 |
 
 ## Rules while working
 
@@ -32,6 +33,8 @@ The working list. Update it with every commit. Resume from the first step that i
 - The weekly encrypted backup (DEC-66), once the database exists.
 - Google Form links for the online exams.
 - Homework and exams for first secondary. The slides are complete.
+- For the landing page: address, opening hours, social links, instructors, student projects and parent reviews (with consent). They go in `src/site/academy.ts`, and each section appears once it has content.
+- Review of the texts of the common questions and the privacy page.
 - Real prices, ages, session counts, course descriptions and the WhatsApp number.
 - Age picker scene: balloons, cake or growing robot. All three stay until one is chosen.
 - Review of the design changes of step 12, and any further ones.
@@ -43,7 +46,9 @@ The working list. Update it with every commit. Resume from the first step that i
 - The 3D scenes use Three.js directly, not React Three Fiber as planned in the technology choice. The approved scenes were already written that way, and it is one library less to download. It can be added later.
 - `npm run dev` serves the site with sample data on port 5180. Port 5173 is used by another project on the owner's computer.
 - Compare the age picker scenes at `/?ideas`.
-- Student work, parent reviews and instructors (P1-07) have no content yet, so nothing is shown.
+- Student work, parent reviews and instructors (P1-07) have no content yet, so nothing is shown (`src/site/academy.ts`).
+- 3D scenes load when they are less than one screen away.
+- The picture of a shared link needs the public address: build with `VITE_SITE` (`SETUP.md`).
 - Security and code review findings are fixed, each important one with a test.
 - Exams and answers open in the browser's own PDF viewer, which can save a copy. Only staff can open them.
 - The Motion library is not installed: stage 1 needs no part of it. It can be added with stage 2.

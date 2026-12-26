@@ -41,10 +41,10 @@ npx wrangler kv namespace create FILES
 
 ## 4. First release
 
-The WhatsApp number is written in international form, digits only.
+The WhatsApp number is written in international form, digits only. `VITE_SITE` is the public address: without it, a link sent on WhatsApp shows no picture.
 
 ```bash
-VITE_WHATSAPP=201012345678 npm run build
+VITE_WHATSAPP=201012345678 VITE_SITE=https://example.com npm run build
 ```
 
 ```bash

@@ -10,6 +10,7 @@ import { Broken } from './Broken.tsx';
 import { LanguageProvider } from './i18n.tsx';
 import { CoursePage } from './site/CoursePage.tsx';
 import { Home } from './site/Home.tsx';
+import { Privacy } from './site/Privacy.tsx';
 
 // A tab left open across a release asks for files that are gone: load the new page, once
 addEventListener('vite:preloadError', (e) => {
@@ -21,6 +22,7 @@ const Staff = lazy(() => import('./staff/Staff.tsx'));
 const router = createBrowserRouter([
   { path: '/', element: <Home />, errorElement: <Broken /> },
   { path: '/courses/:id', element: <CoursePage />, errorElement: <Broken /> },
+  { path: '/privacy', element: <Privacy />, errorElement: <Broken /> },
   { path: '*', element: <Suspense><Staff /></Suspense>, errorElement: <Broken /> },
 ]);
 

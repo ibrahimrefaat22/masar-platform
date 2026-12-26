@@ -12,7 +12,7 @@ test('a visitor on a phone gets from the home page to a WhatsApp message', async
   await page.locator('#ager').fill('8');
   await expect(page.locator('#fitn')).toHaveText('المناسب: سكراتش، روبوتكس');
   await expect(page.locator('.sh:not(.off)')).toHaveCount(2);
-  await page.getByRole('button', { name: 'روبوتكس' }).last().click();
+  await page.locator('.shelf').getByRole('button', { name: 'روبوتكس' }).click();
   await page.locator('.sh.on').getByRole('link', { name: 'صفحة الكورس' }).click();
   await expect(page.getByRole('heading', { level: 1, name: 'روبوتكس' })).toBeVisible();
   await expect(page.locator('.facts')).toContainText('سعر الشهر');
@@ -21,7 +21,7 @@ test('a visitor on a phone gets from the home page to a WhatsApp message', async
   expect(seen).toEqual([]);
 });
 
-for (const path of ['/', '/courses/bac2']) test(`no sideways scroll at 360 px in both languages: ${path}`, async ({ page }) => {
+for (const path of ['/', '/courses/bac2', '/privacy']) test(`no sideways scroll at 360 px in both languages: ${path}`, async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 740 });
   await page.goto(path);
   await expect(page.locator('h1')).toBeVisible();
@@ -86,4 +86,45 @@ test('the 3D starts when the page opens part of the way down', async ({ page }) 
   await page.locator('.scene canvas').waitFor();
   await expect(page.locator('body')).not.toHaveClass(/flat/);
   expect(seen).toEqual([]);
+});
+
+test('each station leads to its course, and the road can be skipped', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/');
+  await page.locator('.pin canvas').waitFor();
+  await page.locator('.stops').getByRole('button', { name: 'بكالوريا' }).click();
+  await page.getByRole('link', { name: 'شوف كورسات البكالوريا' }).click();
+  await expect(page.locator('#types [aria-pressed=true]')).toHaveText('بكالوريا');
+  await expect(page.locator('.sh:not(.off)')).toHaveCount(2);
+  await page.locator('.stops').getByRole('button', { name: 'بايثون' }).click();
+  await page.getByRole('link', { name: 'شوف كورس بايثون' }).click();
+  await expect(page.getByRole('heading', { level: 1, name: 'بايثون' })).toBeVisible();
+  await page.goto('/');
+  await page.getByRole('link', { name: 'عدّي الطريق' }).click();
+  await expect(page.locator('#ager')).toBeInViewport();
+});
+
+test('the menu on a phone leads to every part, also from a course page', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 800 });
+  const seen = problems(page);
+  await page.goto('/courses/python');
+  await page.getByRole('button', { name: 'المنيو' }).click();
+  await page.getByRole('dialog').getByRole('link', { name: 'السيشن' }).click();
+  await expect(page.getByRole('dialog')).toBeHidden();
+  await expect(page.getByRole('heading', { name: 'السيشن بتمشي إزاي؟' })).toBeInViewport();
+  await page.locator('.steps').getByRole('button', { name: 'واجب بعد السيشن' }).click();
+  await expect(page.locator('.steps [aria-current=step]')).toContainText('واجب');
+  await page.locator('.float').click();
+  await expect(page.getByRole('dialog')).toBeVisible();
+  expect(seen).toEqual([]);
+});
+
+test('sections without real content are not shown, and answers open', async ({ page }) => {
+  await page.goto('/#faq');
+  await expect(page.locator('#team, #proof')).toHaveCount(0);
+  const first = page.locator('#faq details').first();
+  await first.locator('summary').click();
+  await expect(first.locator('p')).toBeVisible();
+  await page.getByRole('link', { name: 'الخصوصية' }).click();
+  await expect(page.getByRole('heading', { level: 1, name: 'الخصوصية' })).toBeInViewport();
 });
