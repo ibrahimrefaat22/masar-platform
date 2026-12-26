@@ -1,10 +1,10 @@
 /* One small 3D object for every course: in the strip of courses, on the course page, and the robot beside the sign-in form. */
 import { CALM, ease, makeRobot, mat, mesh, rbox, softLights, stage, THREE } from './kit.js';
 
-const COURSE3D={};
-const M={ink:mat('#0A0A0A',{roughness:.45}),white:mat('#FFFFFF'),stone:mat('#EFF1EC'),olive:mat('#366313'),green:mat('#5E9E1A'),pale:mat('#DDE8D3'),lime:new THREE.MeshBasicMaterial({color:new THREE.Color('#C8F55A')})};
+export const COURSE3D={};
+export const M={ink:mat('#0A0A0A',{roughness:.45}),white:mat('#FFFFFF'),stone:mat('#EFF1EC'),olive:mat('#366313'),green:mat('#5E9E1A'),pale:mat('#DDE8D3'),lime:new THREE.MeshBasicMaterial({color:new THREE.Color('#C8F55A')})};
 const G=()=>new THREE.Group(), V=THREE.Vector3;
-const blob=(g,r=1.5)=>{ const c=document.createElement('canvas'); c.width=c.height=128; const x=c.getContext('2d'),a=x.createRadialGradient(64,64,6,64,64,62); a.addColorStop(0,'rgba(0,0,0,.42)'); a.addColorStop(1,'rgba(0,0,0,0)'); x.fillStyle=a; x.fillRect(0,0,128,128); const m=new THREE.Mesh(new THREE.PlaneGeometry(r*2.4,r*1.5),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(c),transparent:true,depthWrite:false})); m.rotation.x=-Math.PI/2; m.position.y=.01; g.add(m); };
+export const blob=(g,r=1.5)=>{ const c=document.createElement('canvas'); c.width=c.height=128; const x=c.getContext('2d'),a=x.createRadialGradient(64,64,6,64,64,62); a.addColorStop(0,'rgba(0,0,0,.42)'); a.addColorStop(1,'rgba(0,0,0,0)'); x.fillStyle=a; x.fillRect(0,0,128,128); const m=new THREE.Mesh(new THREE.PlaneGeometry(r*2.4,r*1.5),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(c),transparent:true,depthWrite:false})); m.rotation.x=-Math.PI/2; m.position.y=.01; g.add(m); };
 const make=(r,f)=>()=>{ const g=G(), b=G(); g.add(b); blob(g,r); g.body=b; g.tick=f(b)||(()=>{}); return g; };
 COURSE3D.scratch=make(1.5,g=>{ const B=[[M.ink,2.3],[M.olive,2.7],[M.white,2],[M.green,2.5]].map(([m,w],i)=>{ const o=G(); mesh(rbox(w,.66,1.1,.14),m,0,0,0,o); if(i<3) mesh(rbox(.46,.16,.8,.05),m,-w/2+.62,.4,0,o); g.add(o); return o; }); return (t,k)=>B.forEach((o,i)=>{ o.position.set((i%2?.18:-.1),.36+i*(.72+k*.08*(1+Math.sin(t*2+i))),0); o.rotation.y=Math.sin(t*.9+i*.8)*.1*(1+k); }); });
 COURSE3D.robotics=make(1.1,g=>{ const b=makeRobot({body:'#FFFFFF',accent:'#5E9E1A'}); b.scale.setScalar(1.5); g.add(b); return (t,k)=>{ b.arms[1].rotation.z=.2+k*(1.9+Math.sin(t*7)*.35); b.head.rotation.y=Math.sin(t*.8)*.4; b.eyes.forEach(e=>e.scale.y=(t%3.4)<.12?.1:1); b.wheels.forEach(w=>w.rotation.x=t*k*2); }; });

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import { useLoad, type CourseType } from '../api.ts';
 import { useLanguage } from '../i18n.tsx';
 import { WhatsApp } from '../parts.tsx';
@@ -8,6 +8,9 @@ import { Game } from './Game.tsx';
 import { Footer, Header } from './Header.tsx';
 import { Hero } from './Hero.tsx';
 import { Proof, Questions, Session, Team, Why } from './Sections.tsx';
+
+// for review only: /?opening shows three ideas for the first screen
+const Opening = new URLSearchParams(location.search).has('opening') ? lazy(() => import('./Opening.tsx').then((m) => ({ default: m.Opening }))) : null;
 
 export function Home() {
   const { t } = useLanguage(), { data: courses = [] } = useLoad(loadCourses), ready = courses.length > 0, [type, setType] = useState<CourseType | 'all'>('all');
@@ -22,6 +25,7 @@ export function Home() {
   return <>
     <Header />
     <main>
+      {Opening && <Suspense fallback={<section id="open" />}><Opening hasCourses={ready} /></Suspense>}
       <Hero courses={courses} onBac={() => setType('bac')} />
       {ready && <Courses courses={courses} type={type} onType={setType} />}
       <Why />
