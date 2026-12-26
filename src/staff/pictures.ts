@@ -1,4 +1,5 @@
-const WIDTH = 1920;
+/** Larger slides stay larger, up to 4K. */
+const WIDTH = 3840;
 /** File names in the order people expect: 2 before 10. */
 export const inOrder = (files: File[]) => [...files].sort((a, b) => a.name.localeCompare(b.name, 'en', { numeric: true, sensitivity: 'base' }));
 
@@ -11,7 +12,7 @@ export async function shrink(file: File): Promise<Blob> {
   canvas.width = Math.round(picture.width * scale); canvas.height = Math.round(picture.height * scale);
   const paint = canvas.getContext('2d')!; paint.imageSmoothingQuality = 'high'; paint.fillStyle = '#fff'; paint.fillRect(0, 0, canvas.width, canvas.height); paint.drawImage(picture, 0, 0, canvas.width, canvas.height); picture.close();
   // Safari cannot write WebP and answers with another type
-  const webp = await encode(canvas, 'image/webp', .9), small = webp?.type === 'image/webp' ? webp : await encode(canvas, 'image/jpeg', .88);
+  const webp = await encode(canvas, 'image/webp', .95), small = webp?.type === 'image/webp' ? webp : await encode(canvas, 'image/jpeg', .94);
   if (!small) throw new Error('wrong_type');
   return small;
 }

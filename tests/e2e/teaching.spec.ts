@@ -4,6 +4,7 @@ import { openLesson, signIn, slide } from './people.ts';
 
 test('any lesson is four choices away', async ({ page }) => {
   await signIn(page, 'instructor');
+  await page.getByRole('link', { name: 'الدروس', exact: true }).click();
   await page.getByRole('button', { name: 'أولى ثانوي' }).click();
   await page.getByRole('button', { name: 'ترم 2' }).click();
   await page.getByRole('button', { name: 'شابتر 13' }).click();
@@ -11,6 +12,51 @@ test('any lesson is four choices away', async ({ page }) => {
   await expect(page.getByRole('heading', { level: 1 })).toContainText('13-12');
   await expect(page.getByText('لسه بيتجهّز، والشرح شغال عادي').first()).toBeVisible();
   await expect(page.getByRole('button', { name: 'ابدأ الشرح' })).toBeEnabled();
+});
+
+test('the home page continues from the slide where the teacher stopped, and finds any lesson', async ({ page }) => {
+  await signIn(page, 'instructor');
+  await openLesson(page, '3-2');
+  await page.getByRole('button', { name: 'ابدأ الشرح' }).click();
+  await slide(page, 1, 11);
+  for (const n of [2, 3, 4]) { await page.keyboard.press('PageDown'); await slide(page, n, 11); }
+  await page.keyboard.press('Escape');
+  await expect(page).toHaveURL(/\/lessons\//);
+  await page.getByRole('link', { name: 'الرئيسية', exact: true }).click();
+  await expect(page.getByRole('heading', { level: 1 })).toContainText('نكمّل درس 3-2');
+  await expect(page.getByText('وقفت عند سلايد 4 من 11')).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'المحتوى وصل لفين؟' })).toHaveCount(0);
+  // another stop on the road, and back
+  await page.getByRole('button', { name: 'درس 3-3' }).click();
+  await expect(page.getByRole('heading', { level: 1 })).toContainText('3-3');
+  await page.getByRole('button', { name: 'درس 3-2' }).click();
+  await page.getByRole('button', { name: 'كمّل الشرح' }).click();
+  await slide(page, 4, 11);
+  await page.keyboard.press('End'); await slide(page, 11, 11);
+  await page.goto('/home');
+  await expect(page.getByRole('heading', { level: 1 })).toContainText('الجاي درس 3-3');
+  await page.getByLabel('دوّر على درس').fill('13-12');
+  await page.getByRole('link', { name: 'درس 13-12' }).click();
+  await expect(page.getByRole('heading', { level: 1 })).toContainText('13-12');
+});
+
+test('slides cross over, fill the screen, and the controls step aside', async ({ page }) => {
+  await page.setViewportSize({ width: 1920, height: 1080 });
+  await signIn(page, 'instructor');
+  await openLesson(page, '1-1');
+  await page.getByRole('button', { name: 'ابدأ الشرح' }).click();
+  await slide(page, 1, 13);
+  expect(await page.locator('.sl.on img').evaluate((i) => [i.clientWidth, i.clientHeight])).toEqual([1920, 1080]);
+  await page.waitForTimeout(700);
+  await page.keyboard.press('PageDown');
+  // the old slide stays under the new one until the new one is there
+  await page.waitForTimeout(120);
+  const during = await page.locator('.sl').evaluateAll((l) => l.slice(0, 2).map((e) => Number(getComputedStyle(e).opacity)));
+  expect(during[0]).toBe(1); expect(during[1]).toBeGreaterThan(0); expect(during[1]).toBeLessThan(1);
+  await expect(page.locator('.stagew img:visible')).toHaveCount(1);
+  await expect(page.locator('.ctl')).toHaveCSS('opacity', '0', { timeout: 6000 });
+  await page.mouse.move(500, 500); await page.mouse.move(520, 520);
+  await expect(page.locator('.ctl')).toHaveCSS('opacity', '1');
 });
 
 test('a whole lesson is taught with the internet off, even after a reload', async ({ page, context }) => {

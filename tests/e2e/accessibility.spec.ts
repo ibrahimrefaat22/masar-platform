@@ -22,7 +22,7 @@ for (const lang of ['ar', 'en']) test.describe(lang, () => {
   test('teaching pages', async ({ page }) => {
     await signIn(page, 'instructor'); await openLesson(page, '1-1'); const lesson = page.url();
     await switchTo(page);
-    for (const path of ['/lessons', lesson, lesson.replace('/lessons/', '/teach/')]) { await page.goto(path); await page.locator('h1, .ctl').first().waitFor(); await page.waitForLoadState('networkidle'); await check(page, path); }
+    for (const path of ['/home', '/lessons', lesson, lesson.replace('/lessons/', '/teach/')]) { await page.goto(path); await page.locator('h1, .ctl').first().waitFor(); await page.waitForLoadState('networkidle'); await check(page, path); }
   });
   test('management pages', async ({ page }) => {
     await signIn(page, 'owner'); await switchTo(page);

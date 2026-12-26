@@ -10,10 +10,15 @@ A bilingual (Arabic / English) learning platform for Masar Academy, which teache
 |---|---|
 | ![Lessons on a road](docs/images/lessons.jpg) | ![Table of lessons and their files](docs/images/content.jpg) |
 
+| Signing in | The teacher's home page |
+|---|---|
+| ![Sign-in page with a robot on a night road](docs/images/sign-in.jpg) | ![Home page that opens the next lesson](docs/images/staff-home.jpg) |
+
 ## Built in stage 1
 
 - **Public website:** a 3D road of courses, a small robot programming game, an age picker, and course pages with prices and a free preview. Without 3D it works as plain text.
-- **Teaching:** any lesson within four choices, full screen, keyboard and presenter remote. A lesson marked "ready" is taught to the end with the internet off.
+- **Home:** after signing in, a teacher continues from the exact slide where the last lesson stopped. The owner also sees which lessons still miss files.
+- **Teaching:** any lesson within four choices, full screen, slides sharpened to the pixels of the screen (WebGL), keyboard and presenter remote. A lesson marked "ready" is taught to the end with the internet off.
 - **Content:** upload, check, replace and restore slides, homework, exams and answers, limited to assigned courses. Every lesson shows what is ready and what is missing. A unit can have its own exam and review sheets, and an exam its Google Form.
 - **Bulk upload:** one command sends a whole folder of lessons, and later only what changed.
 - **Accounts:** the owner adds, stops and assigns people. Access ends on the next request.

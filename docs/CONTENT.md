@@ -45,4 +45,6 @@ A catalogue (JSON, kept privately) lists every lesson with its term, unit, numbe
 
 A file with another name is listed and not sent. Two files for one place are reported and neither is sent. A name that disagrees with its folder is not sent. Google Form links are added on the Content page, under the lesson or the unit exam.
 
+Slides are sent as WebP at 95% quality and keep their size up to 3840 pixels wide. The current ones are 1920 wide: exporting them at 2560 or 3840 makes them sharper on large screens. After a change of the picture settings in `src/staff/pictures.ts`, change `PICTURES` in `tools/upload.ts` so that every slide is sent again.
+
 Titles are filled in once: a title changed on the site is kept. A replaced file becomes a new version, and the last three versions stay available.

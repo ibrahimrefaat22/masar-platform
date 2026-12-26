@@ -26,13 +26,13 @@ type Row = [ok: boolean, name: string, note: string, action?: React.ReactNode];
 
 export function LessonPage() {
   const { id = '' } = useParams(), { t, lang } = useLanguage(), navigate = useNavigate(), unitName = useUnitName(), slides = useSlideCount(), rowName = useRowName();
-  const { data: lesson, error, again } = useLoad(useCallback(async () => { const l = await post<Lesson | null>('lesson', { lesson: id }); if (!l) throw new ApiError(404, 'no_lesson'); return l; }, [id]));
+  const { data: lesson, error, again } = useLoad(useCallback(async () => { const l = await post<Lesson | null>('lesson', { lesson: id }); if (!l) throw new ApiError(404, 'no_lesson'); return l; }, [id]), `lesson ${id}`);
   const count = lesson?.files.slides?.length ?? 0, ready = useReady(id, count > 0);
   const [saved, setSaved] = useState(false), offline = error?.status === 0;
   useEffect(() => { if (offline) void openKept(id).then((k) => setSaved(!!k), () => {}); }, [offline, id]);
   if (!lesson) return <div className="wrap">{error ? <><p className="err" role="alert">{error.status === 404 || error.status === 400 ? t('الدرس ده مش موجود.', 'This lesson does not exist.') : t(...explain(error))}</p>{offline && saved && <p>{t('السلايدز محفوظة على الجهاز، وتقدر تشرح دلوقتي.', 'The slides are saved on this device. You can teach now.')}</p>}<div className="row">{offline && saved && <Link className="btn" to={`/teach/${id}`}><Icon name="play" />{t('ابدأ الشرح', 'Start teaching')}</Link>}<button type="button" className="btn line" onClick={again}>{t('جرّب تاني', 'Try again')}</button><Link className="btn line" to="/lessons">{t('الدروس', 'Lessons')}</Link></div></> : <p role="status">{t('بنفتح الدرس…', 'Opening the lesson…')}</p>}</div>;
 
-  const start = () => { document.documentElement.requestFullscreen?.().catch(() => {}); navigate(`/teach/${id}`); };
+  const start = () => { document.documentElement.requestFullscreen?.().catch(() => {}); navigate(`/teach/${id}`, { viewTransition: true }); };
   const soon = t('لسه بيتجهّز، والشرح شغال عادي', 'In progress. You can still teach');
   const row = (kind: Exclude<FileKind, 'preview'>): Row => {
     const f = lesson.files[kind]?.[0], name = t(...FILE_NAMES[kind]);
@@ -44,7 +44,7 @@ export function LessonPage() {
   const form: Row = [!!lesson.form, t('الامتحان الأونلاين', 'Online exam'), lesson.form ? 'Google Form' : soon, lesson.form && <a className="btn line" href={lesson.form} target="_blank" rel="noopener noreferrer"><Icon name="link" />{t('افتحه', 'Open')}</a>];
   const rows = KINDS[lesson.sort].flatMap((k) => (k === 'online_exam_answers' ? [form, row(k)] : [row(k)])), plain = lesson.sort !== 'lesson';
   return <div className="wrap">
-    <Link className="crumb" to={`/lessons?course=${lesson.course}&term=${lesson.term}&unit=${lesson.unit}`}>{lang === 'en' ? lesson.courseEn : lesson.courseAr}{t('، ترم ', ', term ')}{lesson.term}{t('، ', ', ')}{unitName(lesson.unitName)} {lesson.unit}</Link>
+    <Link className="crumb" viewTransition to={`/lessons?course=${lesson.course}&term=${lesson.term}&unit=${lesson.unit}`}>{lang === 'en' ? lesson.courseEn : lesson.courseAr}{t('، ترم ', ', term ')}{lesson.term}{t('، ', ', ')}{unitName(lesson.unitName)} {lesson.unit}</Link>
     {plain ? <><h1>{rowName(lesson, lesson.unitName)}</h1>{lesson.sort === 'exam' && lesson[lang] && <p className="title">{lesson[lang]}</p>}</> : <div className="les">
       {count > 0 && <img className="cover" src={`/media/${lesson.files.slides![0]!.id}`} alt={t('أول سلايد', 'First slide')} width={1920} height={1080} />}
       <div>

@@ -34,6 +34,10 @@ Cloudflare Worker ── static files of the app
 | Stopping an account | The Worker asks the database on every protected request, with no cache | It takes effect on the next request |
 | Protected files | Random ids, no public address, `private, no-store` | A copied link does not open without a session |
 | Slides | Pictures only, with no download action | Matches the approved content |
+| Slide quality | Stored as WebP at 95%, up to 4K wide. While presenting, WebGL enlarges the slide to the exact pixels of the screen with AMD FSR 1.0. Without WebGL the browser enlarges it | The original slides are 1920 pixels wide and most screens are wider, so plain stretching looks soft |
+| Changing slides | Slides are stacked and cross-fade. The slides beside the current one are drawn in advance | A change starts at once |
+| Home after sign-in | The last slide of each lesson is remembered on the device only, and removed on sign-out | The teacher continues in one click, with nothing new stored on the server |
+| Movement | CSS and the browser's View Transitions. No library added. Off when the person asks for reduced motion | Light, and the site still works in a browser without it |
 | Homework | The student homework file is the only download for instructors | Approved rule |
 | Answer keys | Opened from the lesson page. The presenting screen never receives their ids | Nothing to leak onto the projector |
 | Offline teaching | All slides of a lesson are stored in the browser before the "ready" mark, and removed on sign-out or when access ends | A lesson continues without internet |

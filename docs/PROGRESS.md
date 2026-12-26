@@ -15,6 +15,7 @@ The working list. Update it with every commit. Resume from the first step that i
 | 9 | Review | Independent security, accessibility and code review, findings fixed | Done |
 | 10 | Release notes | Setup guide for the owner, README and status updated | Done |
 | 11 | Real content, on the owner's computer | Every lesson has its slides, and each ready homework, exam and review is in its place, checked file by file | Done 2026-12-26 |
+| 12 | First design changes (DEC-93) | New sign-in page, a home page after sign-in, sharper slides on the whole screen, cross-fade between slides, movement between pages and on buttons | Done 2026-12-26 |
 
 ## Rules while working
 
@@ -31,7 +32,8 @@ The working list. Update it with every commit. Resume from the first step that i
 - Homework and exams for first secondary. The slides are complete.
 - Real prices, ages, session counts, course descriptions and the WhatsApp number.
 - Age picker scene: balloons, cake or growing robot. All three stay until one is chosen.
-- Design changes to the current look.
+- Review of the design changes of step 12, and any further ones.
+- Slides exported at 2560 or 3840 pixels wide, if the originals allow it.
 
 ## Notes
 - Migration `0004_papers.sql` added unit exams, reviews, online exam answers and the form link. Four real lessons, two for each year, were taught to the end with the internet off.

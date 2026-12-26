@@ -6,7 +6,7 @@ export async function signIn(page: Page, login: string, password = SAMPLE_PASSWO
   await page.getByLabel('رقم الموبايل أو اسم المستخدم').fill(login);
   await page.getByLabel('الباسورد').fill(password);
   await page.getByRole('button', { name: 'ادخل' }).click();
-  await expect(page).toHaveURL(/\/lessons$/);
+  await expect(page).toHaveURL(/\/home$/);
 }
 export async function openLesson(page: Page, code: string) {
   await page.goto(`/lessons?course=bac2&term=1&unit=${code.split('-')[0]}`);

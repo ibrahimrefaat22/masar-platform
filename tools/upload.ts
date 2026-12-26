@@ -31,12 +31,14 @@ const sha = (...parts: (string | Buffer)[]) => { const h = createHash('sha256');
 const spot = (p: { sort: string; term: number; unit: number; number: number }) => `${p.sort} ${p.term}/${p.unit}-${p.number}`;
 
 // ---------- what is in the folder ----------
+// a change here sends every slide again, for example after a change of quality
+const PICTURES = 'webp95';
 const jobs: Job[] = [], problems: string[] = [], strangers: string[] = [], zips = new Map<string, string>();
 const zipHash = (zip: string) => { if (!zips.has(zip)) zips.set(zip, sha(readFileSync(join(folder, zip)))); return zips.get(zip)!; };
 for (const course of catalog.courses) {
   for (const l of course.lessons) {
     if (!existsSync(join(folder, l.zip))) { problems.push(`no pictures for ${course.id} ${l.unit}-${l.number}: ${l.zip}`); continue; }
-    jobs.push({ course: course.id, sort: 'lesson', kind: 'slides', term: l.term, unit: l.unit, number: l.number, ar: l.ar, en: l.en, hash: sha(zipHash(l.zip), `${l.first}+${l.count}`), what: l.zip, pictures: l });
+    jobs.push({ course: course.id, sort: 'lesson', kind: 'slides', term: l.term, unit: l.unit, number: l.number, ar: l.ar, en: l.en, hash: sha(zipHash(l.zip), `${l.first}+${l.count}`, PICTURES), what: l.zip, pictures: l });
   }
   const taken = new Map<string, string>();
   for (const path of globSync(`${course.folder}/**/*.pdf`, { cwd: folder }).sort()) {

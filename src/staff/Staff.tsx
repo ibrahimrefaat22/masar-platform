@@ -1,14 +1,16 @@
 import { createContext, use, useCallback, useEffect, useState, type ReactNode } from 'react';
 import { Link, Navigate, NavLink, Route, Routes } from 'react-router';
-import { ApiError, get, post } from '../api.ts';
+import { ApiError, forgetSeen, get, post } from '../api.ts';
 import { useLanguage } from '../i18n.tsx';
 import { Accounts } from './Accounts.tsx';
 import { Content } from './Content.tsx';
 import { CourseEditor } from './CourseEditor.tsx';
+import { forgetCovers, Home } from './Home.tsx';
 import { LessonPage } from './LessonPage.tsx';
 import { Library } from './Library.tsx';
 import { forgetLessons, startServiceWorker } from './offline.ts';
 import { Present } from './Present.tsx';
+import { forgetRecent } from './recent.ts';
 import { SignIn } from './SignIn.tsx';
 import type { Me } from './types.ts';
 
@@ -21,14 +23,17 @@ export const useToast = () => use(ToastContext);
 const LEAVING = 'masar-leaving';
 const finishSignOut = () => post('sign-out').then(() => localStorage.removeItem(LEAVING), () => {});
 
+/** Nothing of one person stays for the next one. */
+const forgetAll = () => { forgetSeen(); forgetCovers(); forgetRecent(); return forgetLessons(); };
+
 const ROLES = { owner: ['مالك', 'Owner'], supervisor: ['سوبرفايزر', 'Supervisor'], instructor: ['مهندس', 'Instructor'] } as const;
 
 function Bar({ onSignOut }: { onSignOut: () => void }) {
   const { lang, t, toggle } = useLanguage(), me = useMe();
-  const links: [string, string][] = [['/lessons', t('الدروس', 'Lessons')], ...(me && me.role !== 'instructor' ? [['/content', t('المحتوى', 'Content')] as [string, string]] : []), ...(me?.role === 'owner' ? [['/manage-courses', t('الكورسات', 'Courses')], ['/accounts', t('الحسابات', 'Accounts')]] as [string, string][] : [])];
+  const links: [string, string][] = [['/home', t('الرئيسية', 'Home')], ['/lessons', t('الدروس', 'Lessons')], ...(me && me.role !== 'instructor' ? [['/content', t('المحتوى', 'Content')] as [string, string]] : []), ...(me?.role === 'owner' ? [['/manage-courses', t('الكورسات', 'Courses')], ['/accounts', t('الحسابات', 'Accounts')]] as [string, string][] : [])];
   return <header className="abar">
-    <Link to="/lessons"><img src="/logo.png" alt={t('مسار، الدروس', 'Masar, lessons')} /></Link>
-    <nav>{links.map(([to, label]) => <NavLink key={to} to={to}>{label}</NavLink>)}</nav>
+    <Link viewTransition to="/home"><img src="/logo.png" alt={t('مسار', 'Masar')} /></Link>
+    <nav>{links.map(([to, label]) => <NavLink key={to} to={to} viewTransition>{label}</NavLink>)}</nav>
     <div className="who">{me ? <>{me.name}<small>{t(...ROLES[me.role] as unknown as [string, string])}</small></> : t('من غير نت', 'Offline')}</div>
     <button type="button" lang={lang === 'en' ? 'ar' : 'en'} onClick={toggle}>{lang === 'en' ? 'عربي' : 'English'}</button>
     {me && <button type="button" onClick={onSignOut}>{t('خروج', 'Sign out')}</button>}
@@ -43,12 +48,12 @@ export default function Staff() {
   useEffect(() => {
     startServiceWorker();
     document.title = t('مسار للمهندسين', 'Masar for instructors');
-    const out = () => { setMe(null); void forgetLessons(); };
+    const out = () => { setMe(null); void forgetAll(); };
     addEventListener('signed-out', out); addEventListener('online', ask); void ask();
     return () => { removeEventListener('signed-out', out); removeEventListener('online', ask); };
   }, [ask, t]);
   useEffect(() => { if (!toast) return; const id = setTimeout(() => setToast(''), 4000); return () => clearTimeout(id); }, [toast]);
-  const signOut = async () => { localStorage.setItem(LEAVING, '1'); setMe(null); await forgetLessons().catch(() => {}); await finishSignOut(); };
+  const signOut = async () => { localStorage.setItem(LEAVING, '1'); setMe(null); await forgetAll().catch(() => {}); await finishSignOut(); };
   const signedInAs = (person: Me) => { localStorage.removeItem(LEAVING); setMe(person); };
 
   if (me === undefined) return <main className="app"><p className="wrap lone" role="status">{t('لحظة واحدة…', 'One moment…')}</p></main>;
@@ -56,7 +61,8 @@ export default function Staff() {
   const page = (content: ReactNode, allowed = true) => !signedIn ? <Navigate to="/sign-in" replace /> : allowed ? <><Bar onSignOut={signOut} /><main className="scr">{content}</main></> : <Navigate to="/lessons" replace />;
   return <MeContext value={person}><ToastContext value={setToast}><div className="app">
     <Routes>
-      <Route path="/sign-in" element={signedIn && person ? <Navigate to="/lessons" replace /> : <SignIn onDone={signedInAs} />} />
+      <Route path="/sign-in" element={signedIn && person ? <Navigate to="/home" replace /> : <SignIn onDone={signedInAs} />} />
+      <Route path="/home" element={page(<Home />)} />
       <Route path="/lessons" element={page(<Library />)} />
       <Route path="/lessons/:id" element={page(<LessonPage />)} />
       <Route path="/teach/:id" element={signedIn ? <Present /> : <Navigate to="/sign-in" replace />} />
