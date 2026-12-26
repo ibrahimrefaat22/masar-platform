@@ -7,7 +7,7 @@ import { useScene } from '../scene.ts';
 import type { Road } from '../scenes/road.js';
 
 const STATIONS: { course?: string; name: [string, string]; title?: [string, string]; text: [string, string] }[] = [
-  { name: ['البداية', 'Start'], title: ['من أول بلوك لحد البكالوريا', 'From the first block to the Baccalaureate'], text: ['برمجة وروبوتكس ومنهج البكالوريا، من سن 6 لـ 18. أونلاين لايف أو في الأكاديمية.', 'Programming, robotics and the Baccalaureate curriculum for ages 6 to 18, live online or at the academy.'] },
+  { name: ['البداية', 'Start'], title: ['من أول بلوك لحد البكالوريا', 'From the first block to the Baccalaureate'], text: ['ده طريق مسار. كل محطة كورس، والروبوت هيوصّلك.', 'This is the Masar road. Every stop is a course, and the robot takes you there.'] },
   { course: 'scratch', name: ['سكراتش', 'Scratch'], text: ['الطفل يركّب الأوامر فوق بعض ويشوف النتيجة قدامه، من غير ما يكتب كود.', 'A child snaps commands together and sees the result at once, with no typing.'] },
   { course: 'web', name: ['تصميم مواقع', 'Web'], text: ['الطالب يبني موقع حقيقي: يرتّب أجزاءه ويختار ألوانه ويفتحه من المتصفح.', 'The student builds a real website: arranges it, colors it and opens it in the browser.'] },
   { course: 'robotics', name: ['روبوتكس', 'Robotics'], text: ['الكود يطلع بره الشاشة: الطالب يركّب روبوت ويبرمجه ويجرّبه بإيده.', 'The code leaves the screen: the student builds a robot, programs it and tests it by hand.'] },
@@ -39,11 +39,9 @@ export function Hero({ courses, onBac }: { courses: Course[]; onBac: () => void 
     {STATIONS.map((_, i) => <i key={i} style={{ top: `${i * 100}svh` }} />)}
     <div className="pin">
       {STATIONS.map((s, i) => {
-        const Title = i ? 'h2' : 'h1';
         return <div key={i} className={`say s${i}${i ? '' : ' on'}`}>
-          <Title key={`t${lang}`}><Moving text={t(...(s.title ?? s.name))} /></Title>
+          <h2 key={`t${lang}`}><Moving text={t(...(s.title ?? s.name))} /></h2>
           <p key={`p${lang}`}><Moving text={t(...s.text)} /></p>
-          {!i && courses.length > 0 && <a className="go" href="#courses">{t('شوف الكورس المناسب', 'Find the right course')}</a>}
           {courses.some((c) => c.id === s.course) && <Link className="go" viewTransition to={`/courses/${s.course}`}>{t(`شوف كورس ${s.name[0]}`, `See the ${s.name[1]} course`)}</Link>}
           {i === STATIONS.length - 1 && courses.some((c) => c.type === 'bac') && <a className="go" href="#courses" onClick={onBac}>{t('شوف كورسات البكالوريا', 'See the Baccalaureate courses')}</a>}
         </div>;

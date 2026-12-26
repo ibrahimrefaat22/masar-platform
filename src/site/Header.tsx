@@ -7,7 +7,7 @@ import { Dialog, Icon, WhatsApp } from '../parts.tsx';
 import { ACADEMY } from './academy.ts';
 import { loadCourses } from './catalog.ts';
 
-const SECTIONS: [id: string, label: Words][] = [['courses', ['الكورسات', 'Courses']], ['why', ['ليه مسار', 'Why Masar']], ['session', ['السيشن', 'The session']], ['play', ['جرّب', 'Try it']], ['faq', ['الأسئلة', 'Questions']]];
+const SECTIONS: [id: string, label: Words][] = [['courses', ['الكورسات', 'Courses']], ['why', ['ليه مسار', 'Why Masar']], ['session', ['السيشن', 'The session']], ['play', ['جرّب', 'Try it']], ['parents', ['لولي الأمر', 'Parents']], ['faq', ['الأسئلة', 'Questions']]];
 
 /** Links to the parts of the home page, from any public page. */
 function Parts({ className }: { className?: string }) {

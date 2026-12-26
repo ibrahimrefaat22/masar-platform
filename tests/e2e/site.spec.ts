@@ -129,19 +129,69 @@ test('sections without real content are not shown, and answers open', async ({ p
   await expect(page.getByRole('heading', { level: 1, name: 'الخصوصية' })).toBeInViewport();
 });
 
-test('the ideas for the first screen can be compared, and the page itself has none of them', async ({ page }) => {
-  const seen = problems(page);
-  await page.goto('/'); await expect(page.locator('#open')).toHaveCount(0);
-  await page.goto('/?opening');
+test('the page opens on the name of the academy, and one gesture or key goes to the road', async ({ page }) => {
+  test.slow();
+  const seen = problems(page), top = () => page.evaluate(() => Math.round(scrollY / innerHeight * 100) / 100);
+  await page.goto('/');
+  await expect(page.getByRole('heading', { level: 1, name: 'بيستخدم التكنولوجيا؟ خلّيه يعملها.' })).toBeVisible({ timeout: 15_000 });
+  await expect(page.locator('h1')).toHaveCount(1);
   await page.locator('#open canvas').waitFor();
-  await expect(page.getByRole('heading', { name: 'بيستخدم التكنولوجيا؟ خلّيه يعملها.' })).toBeVisible();
   await expect(page.locator('#open.told')).toBeVisible({ timeout: 15_000 });
-  await page.locator('.compare button').nth(2).click();
-  await expect(page.getByRole('heading', { name: 'أهلاً بيك في أكاديمية مسار' })).toBeVisible();
-  await page.locator('.compare button').nth(3).click();
-  await page.getByRole('button', { name: 'فكّه وخلّيه يتركّب تاني' }).click();
-  await page.locator('.compare button').nth(4).click();
-  await page.locator('.wishes').getByRole('button', { name: 'روبوت' }).click();
-  await expect(page.locator('.wishes [aria-pressed=true]')).toHaveText('روبوت');
+  await page.keyboard.press('ArrowDown'); await expect.poll(top, { timeout: 15_000 }).toBe(1);
+  await page.keyboard.press('ArrowUp'); await expect.poll(top, { timeout: 15_000 }).toBe(0);
+  await page.mouse.move(600, 400); await page.mouse.wheel(0, 300); await expect.poll(top, { timeout: 15_000 }).toBe(1);
+  await expect(page.getByRole('heading', { name: 'من أول بلوك لحد البكالوريا' })).toBeVisible({ timeout: 15_000 });
+  expect(seen).toEqual([]);
+});
+
+test('with a finger, a short swipe goes to the road, and the button and the menu reach their part', async ({ browser }) => {
+  test.slow();
+  const page = await (await browser.newContext({ viewport: { width: 390, height: 800 }, isMobile: true, hasTouch: true })).newPage(), at = (part: string) => page.evaluate((s) => Math.abs(Math.round(document.querySelector(s)!.getBoundingClientRect().top)), part);
+  await page.goto('/');
+  await expect(page.locator('#open.told')).toBeVisible({ timeout: 15_000 });
+  await page.getByRole('link', { name: 'شوف الكورس المناسب' }).tap();
+  await expect.poll(() => at('#courses'), { timeout: 15_000 }).toBeLessThan(120);
+  await page.evaluate(() => scrollTo({ top: 0, behavior: 'instant' }));
+  await page.getByRole('button', { name: 'المنيو' }).tap();
+  await page.getByRole('dialog').getByRole('link', { name: 'لولي الأمر' }).tap();
+  await expect.poll(() => at('#parents'), { timeout: 15_000 }).toBeLessThan(120);
+  await page.evaluate(() => scrollTo({ top: 0, behavior: 'instant' }));
+  const finger = await page.context().newCDPSession(page);
+  await finger.send('Input.synthesizeScrollGesture', { x: 200, y: 600, yDistance: -250, gestureSourceType: 'touch' });
+  await expect.poll(() => at('#trip'), { timeout: 15_000 }).toBeLessThan(3);
+  await page.context().close();
+});
+
+test('a visitor turns the free slides of each grade', async ({ page }) => {
+  const seen = problems(page);
+  await page.goto('/#inside');
+  const part = page.locator('#inside'), front = part.locator('.deck .p0');
+  await expect(front).toHaveAttribute('alt', /سلايد 1 /);
+  await part.getByRole('button', { name: 'السلايد اللي بعده' }).click();
+  await expect(part.getByText('سلايد 2 من 3')).toBeVisible();
+  await expect(front).toHaveAttribute('alt', /سلايد 2 /);
+  await part.getByRole('button', { name: 'السلايد اللي قبله' }).click();
+  await part.getByRole('button', { name: 'السلايد اللي قبله' }).click();
+  await expect(part.getByText('سلايد 3 من 3')).toBeVisible();
+  await part.getByRole('button', { name: 'تانية ثانوي' }).click();
+  await expect(part.getByText('سلايد 1 من 3')).toBeVisible();
+  await part.getByRole('button', { name: 'كبّرها' }).click();
+  await expect(page.getByRole('dialog').locator('img')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('dialog')).toBeHidden();
+  await part.getByRole('link', { name: 'صفحة الكورس' }).click();
+  await expect(page).toHaveURL(/courses\/bac2$/);
+  expect(seen).toEqual([]);
+});
+
+test('a parent asks, and one answer is open at a time', async ({ page }) => {
+  const seen = problems(page);
+  await page.goto('/#parents');
+  const asks = page.locator('.asks');
+  await expect(asks.getByText('ويكتب درجة وتعليق قصير')).toBeVisible();
+  await asks.getByRole('button', { name: 'ولو عندي سؤال؟' }).click();
+  await expect(asks.getByText('ابعته للأكاديمية على واتساب')).toBeVisible();
+  await expect(asks.getByText('ويكتب درجة وتعليق قصير')).toBeHidden();
+  await expect(asks.locator('[aria-expanded=true]')).toHaveCount(1);
   expect(seen).toEqual([]);
 });

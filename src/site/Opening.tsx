@@ -1,52 +1,52 @@
-import { useEffect, useRef, useState } from 'react';
-import { useLanguage, type Words } from '../i18n.tsx';
-import { Icon, WhatsApp } from '../parts.tsx';
+import { useEffect, useRef, useState, type CSSProperties } from 'react';
+import { useLanguage } from '../i18n.tsx';
+import { WhatsApp } from '../parts.tsx';
 import { useScene } from '../scene.ts';
-import type { Opening as Scene, OpeningIdea, Wish } from '../scenes/opening.js';
 
-const IDEAS: { id: OpeningIdea; name: Words; title: Words; text: Words }[] = [
-  { id: 'letters', name: ['حروف فاتح', 'Letters, light'], title: ['بيستخدم التكنولوجيا؟ خلّيه يعملها.', 'They use technology. Let them make it.'], text: ['برمجة وروبوتكس ومنهج البكالوريا، من سن 6 لـ\u00a018. أونلاين لايف أو في الأكاديمية.', 'Programming, robotics and the Baccalaureate curriculum for ages 6 to 18, live online or at the academy.'] },
-  { id: 'night', name: ['حروف غامق', 'Letters, dark'], title: ['بيستخدم التكنولوجيا؟ خلّيه يعملها.', 'They use technology. Let them make it.'], text: ['برمجة وروبوتكس ومنهج البكالوريا، من سن 6 لـ\u00a018. أونلاين لايف أو في الأكاديمية.', 'Programming, robotics and the Baccalaureate curriculum for ages 6 to 18, live online or at the academy.'] },
-  { id: 'academy', name: ['الأكاديمية', 'The academy'], title: ['أهلاً بيك في أكاديمية مسار', 'Welcome to Masar Academy'], text: ['برمجة وروبوتكس ومنهج البكالوريا، من سن 6 لـ\u00a018. أونلاين لايف أو هنا في الأكاديمية.', 'Programming, robotics and the Baccalaureate curriculum for ages 6 to 18, live online or here at the academy.'] },
-  { id: 'workshop', name: ['الورشة', 'The workshop'], title: ['بيستخدم التكنولوجيا؟ خلّيه يعملها.', 'They use technology. Let them make it.'], text: ['أكاديمية مسار: برمجة وروبوتكس ومنهج البكالوريا، من سن 6 لـ\u00a018. أونلاين لايف أو في الأكاديمية.', 'Masar Academy: programming, robotics and the Baccalaureate curriculum for ages 6 to 18, live online or at the academy.'] },
-  { id: 'wish', name: ['نفسه يعمل إيه؟', 'The wish'], title: ['نفسه يعمل إيه؟', 'What do they want to make?'], text: ['في أكاديمية مسار بيتعلّم يعمله بإيده. من سن 6 لـ\u00a018، أونلاين لايف أو في الأكاديمية.', 'At Masar Academy they learn to make it themselves. Ages 6 to 18, live online or at the academy.'] },
-];
-const WISHES: [Wish, Words][] = [['game', ['لعبة', 'A game']], ['web', ['موقع', 'A website']], ['robot', ['روبوت', 'A robot']], ['ai', ['برنامج بيتعلّم', 'A program that learns']]];
-const first = new URLSearchParams(location.search).get('opening');
+// the letters arrive once per visit. Coming back from a course page finds them in place
+let seen = false;
+const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-/** For review only (`/?opening`): the ideas for the first screen, before the road. */
+/** The first screen: the letters of the logo build the name, then the words come and the road starts. */
 export function Opening({ hasCourses }: { hasCourses: boolean }) {
-  const { lang, t } = useLanguage(), box = useRef<HTMLElement>(null), [n, setN] = useState(() => Math.max(0, Number(first) - 1) % IDEAS.length), [wish, setWish] = useState<Wish>('game'), chosen = useRef(false), now = useRef(wish), [told, setTold] = useState(false);
-  const idea = IDEAS[n]!; now.current = wish;
-  const [host, scene] = useScene<Scene>(async (el, signal) => { const { mountOpening } = await import('../scenes/opening.js'); signal.throwIfAborted(); return mountOpening(el, { idea: idea.id, wish: now.current, onTold: () => setTold(true), signal }); }, idea.id);
+  const { lang, t } = useLanguage(), box = useRef<HTMLElement>(null), [told, setTold] = useState(false);
+  const [host] = useScene(async (el, signal) => { const { mountOpening } = await import('../scenes/opening.js'); signal.throwIfAborted(); mountOpening(el, { again: seen, onTold: () => { seen = true; setTold(true); }, signal }); });
   // the words never wait long for a scene that is slow or does not come
-  useEffect(() => { setTold(false); const late = setTimeout(() => setTold(true), 5500); return () => clearTimeout(late); }, [idea.id]);
-  useEffect(() => scene.current?.wish(wish), [wish, scene]);
-  useEffect(() => { document.body.classList.toggle('open-dark', idea.id === 'night' || idea.id === 'workshop'); }, [idea.id]);
-  // the wishes change on their own until the visitor chooses one
-  useEffect(() => { if (idea.id !== 'wish' || matchMedia('(prefers-reduced-motion: reduce)').matches) return; const every = setInterval(() => { if (!chosen.current && !document.hidden && scrollY < innerHeight / 2) setWish((w) => WISHES[(WISHES.findIndex(([k]) => k === w) + 1) % WISHES.length]![0]); }, 3800); return () => clearInterval(every); }, [idea.id]);
+  useEffect(() => { const late = setTimeout(() => setTold(true), 5500); return () => clearTimeout(late); }, []);
   useEffect(() => {
-    const el = box.current!, seen = new IntersectionObserver(([e]) => document.body.classList.toggle('on-open', e!.isIntersecting), { rootMargin: '-90px 0px 0px' }), stop = new AbortController(); seen.observe(el);
+    const el = box.current!, here = new IntersectionObserver(([e]) => document.body.classList.toggle('on-open', e!.isIntersecting), { rootMargin: '-90px 0px 0px' }), stop = new AbortController(); here.observe(el);
+    const go = (down: boolean) => scrollTo({ top: down ? el.offsetHeight : 0, behavior: 'smooth' }), leaves = (down: boolean) => down ? scrollY < el.offsetHeight - 2 : scrollY > 2 && scrollY < el.offsetHeight + 2;
     // one gesture goes to the road, and the rest of the same gesture does not start the road
     let last = 0, mine = false;
     addEventListener('wheel', (e) => {
-      if (e.ctrlKey || !e.deltaY || Math.abs(e.deltaX) > Math.abs(e.deltaY) || document.querySelector('dialog[open]') || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-      const time = e.timeStamp, fresh = time - last > 170, road = el.offsetHeight; last = time; if (fresh) mine = false;
-      if (!mine && (e.deltaY > 0 ? scrollY < road - 2 : scrollY > 2 && scrollY < road + 2)) { mine = true; scrollTo({ top: e.deltaY > 0 ? road : 0, behavior: 'smooth' }); }
+      if (e.ctrlKey || !e.deltaY || Math.abs(e.deltaX) > Math.abs(e.deltaY) || document.querySelector('dialog[open]') || calm()) return;
+      const fresh = e.timeStamp - last > 170; last = e.timeStamp; if (fresh) mine = false;
+      if (!mine && leaves(e.deltaY > 0)) { mine = true; go(e.deltaY > 0); }
       if (mine && e.cancelable) { e.preventDefault(); e.stopImmediatePropagation(); }
     }, { passive: false, capture: true, signal: stop.signal });
-    return () => { seen.disconnect(); stop.abort(); document.body.classList.remove('on-open', 'open-lit', 'open-dark'); };
+    addEventListener('keydown', (e) => {
+      const down = e.key === 'ArrowDown' || e.key === 'PageDown' || (e.key === ' ' && !e.shiftKey), up = e.key === 'ArrowUp' || e.key === 'PageUp' || (e.key === ' ' && e.shiftKey);
+      if ((!down && !up) || e.metaKey || e.ctrlKey || e.altKey || calm() || (e.target as Element).closest?.('button,a,input,select,textarea,dialog') || !leaves(down)) return;
+      e.preventDefault(); e.stopImmediatePropagation(); if (!e.repeat) go(down);
+    }, { capture: true, signal: stop.signal });
+    // a short swipe does not leave the page between the two: it is finished in its own direction. Links to other parts are not touched
+    let finger = false, swiped = false, before = scrollY, down = true, still = 0;
+    const settle = () => { clearTimeout(still); still = setTimeout(() => { if (!finger && swiped && scrollY > 2 && scrollY < el.offsetHeight - 2 && !calm() && !document.body.classList.contains('flat')) go(down); }, 140); };
+    if (matchMedia('(pointer: coarse)').matches) {
+      addEventListener('touchstart', () => { finger = true; swiped = false; }, { passive: true, signal: stop.signal });
+      addEventListener('touchmove', () => { swiped = true; }, { passive: true, signal: stop.signal });
+      for (const end of ['touchend', 'touchcancel'] as const) addEventListener(end, () => { finger = false; settle(); }, { passive: true, signal: stop.signal });
+      addEventListener('scroll', () => { if (Math.abs(scrollY - before) > 1) down = scrollY > before; before = scrollY; settle(); }, { passive: true, signal: stop.signal });
+    }
+    return () => { here.disconnect(); stop.abort(); clearTimeout(still); document.body.classList.remove('on-open'); };
   }, []);
-  return <section id="open" className={`${idea.id === 'night' ? 'letters night' : idea.id}${told ? ' told' : ''}`} ref={box}>
+  return <section id="open" className={told ? 'told' : ''} ref={box}>
     <div className="gl" ref={host} />
     <div className="dawn" />
-    <div className="hello" key={idea.id + lang}>
-      <h1>{idea.id === 'letters' || idea.id === 'night' ? t(...idea.title).split(' ').flatMap((w, i) => [i ? ' ' : '', <span className="w" key={i} style={{ '--i': i } as React.CSSProperties}>{w}</span>]) : t(...idea.title)}</h1>
-      {idea.id === 'wish' && <div className="wishes" role="group" aria-label={t(...idea.title)}>{WISHES.map(([k, name]) => <button key={k} type="button" aria-pressed={k === wish} onClick={() => { chosen.current = true; setWish(k); }}>{t(...name)}</button>)}</div>}
-      <p>{t(...idea.text)}</p>
+    <div className="hello" key={lang}>
+      <h1>{t('بيستخدم التكنولوجيا؟ خلّيه يعملها.', 'They use technology. Let them make it.').split(' ').flatMap((w, i) => [i ? ' ' : '', <span className="w" key={i} style={{ '--i': i } as CSSProperties}>{w}</span>])}</h1>
+      <p>{t('برمجة وروبوتكس ومنهج البكالوريا، من سن 6 لـ\u00a018. أونلاين لايف أو في الأكاديمية.', 'Programming, robotics and the Baccalaureate curriculum for ages 6 to 18, live online or at the academy.')}</p>
       <div className="calls"><a className="go" href={hasCourses ? '#courses' : '#why'}>{t('شوف الكورس المناسب', 'Find the right course')}</a><WhatsApp className="ask">{t('كلّمنا على واتساب', 'Message us on WhatsApp')}</WhatsApp></div>
-      {idea.id === 'workshop' && <button type="button" className="again" onClick={() => scene.current?.again()}><Icon name="back" />{t('فكّه وخلّيه يتركّب تاني', 'Take it apart again')}</button>}
     </div>
-    <div className="compare"><span>{t('للمقارنة بس:', 'For review only:')}</span>{IDEAS.map((x, i) => <button key={x.id} type="button" aria-pressed={i === n} onClick={() => setN(i)}><i>{i + 1}. </i>{t(...x.name)}</button>)}</div>
   </section>;
 }

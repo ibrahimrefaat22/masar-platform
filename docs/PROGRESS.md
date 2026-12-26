@@ -19,7 +19,8 @@ The working list. Update it with every commit. Resume from the first step that i
 | 13 | Site and home linked (DEC-94) | Anyone signed in opens the public site and returns, without signing out | Done 2026-12-26 |
 | 14 | Sign-in page (DEC-94) | The owner chose two of the three ideas together: the form opens over the public site, and the robot looks over it and hides from the password (DEC-95). The other ideas and the old page are removed | Done 2026-12-26 |
 | 15 | Landing page in a new order (DEC-96) | Road with a course button at each station and a skip, courses, why Masar, the session, game, questions, three steps, full footer, phone menu, fixed WhatsApp button, privacy page, picture for shared links. Sections without real content stay hidden | Done 2026-12-26 |
-| 16 | First screen about the academy (DEC-97) | Opens on Masar itself, then the road starts. Four working ideas at `/?opening`. The first is the owner's own: the letters of the logo fly in and build the name, the robot pushes one of them and jumps on top, then the words come. It has a light version, where the letters land on the black plate of the logo, and a dark one. The others: the academy, the workshop, and what the student wants to make. After the choice: the chosen one, then a section for parents and a look inside a lesson. Real pictures come later | Waiting for the owner's choice |
+| 16 | First screen about the academy (DEC-97, DEC-98) | The letters of the logo fly in and build the name on a light background, the robot pushes one of them and jumps on top, then the words come. One gesture or key goes on to the road. The owner chose it from several working ideas; the others are removed | Done 2026-12-26 |
+| 17 | A lesson from inside, and a section for parents (DEC-98) | Free slides of each grade, turned by hand and enlarged. A parent's three questions, answered on a 3D phone beside the robot. Real pictures come later | Done 2026-12-26 |
 
 ## Rules while working
 
@@ -35,7 +36,8 @@ The working list. Update it with every commit. Resume from the first step that i
 - Google Form links for the online exams.
 - Homework and exams for first secondary. The slides are complete.
 - For the landing page: address, opening hours, social links, instructors, student projects and parent reviews (with consent). They go in `src/site/academy.ts`, and each section appears once it has content.
-- Review of the texts of the common questions and the privacy page.
+- Which slides of each course are free to see. They are chosen on the course page in management ("free preview").
+- Review of the texts of the section for parents, the common questions and the privacy page.
 - Real prices, ages, session counts, course descriptions and the WhatsApp number.
 - Age picker scene: balloons, cake or growing robot. All three stay until one is chosen.
 - Review of the design changes of step 12, and any further ones.

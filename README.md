@@ -4,7 +4,7 @@ A bilingual (Arabic / English) learning platform for Masar Academy, which teache
 
 > **Status: stage 1 is built and tested locally. It is not online yet.** The first release waits for the hosting accounts and the real course details. Everything in the pictures is sample data. The real Baccalaureate lessons are already loaded in a private library on the owner's computer, never in this repository.
 
-![Home page: a robot drives along a road of courses](docs/images/home.jpg)
+![Home page: the letters of the academy's name, with the robot sitting on them](docs/images/home.jpg)
 
 | Choosing a lesson | Managing content |
 |---|---|
@@ -16,7 +16,7 @@ A bilingual (Arabic / English) learning platform for Masar Academy, which teache
 
 ## Built in stage 1
 
-- **Public website:** a 3D road of courses, an age picker, why Masar and how a session works in 3D, a small robot programming game, common questions, and course pages with prices and a free preview. Without 3D it works as plain text.
+- **Public website:** an opening where the letters of the logo build the name, a 3D road of courses, an age picker, why Masar and how a session works in 3D, real slides to turn by hand, a small robot programming game, a section for parents, common questions, and course pages with prices and a free preview. Without 3D it works as plain text.
 - **Home:** after signing in, a teacher continues from the exact slide where the last lesson stopped. The owner also sees which lessons still miss files.
 - **Teaching:** any lesson within four choices, full screen, slides sharpened to the pixels of the screen (WebGL), keyboard and presenter remote. A lesson marked "ready" is taught to the end with the internet off.
 - **Content:** upload, check, replace and restore slides, homework, exams and answers, limited to assigned courses. Every lesson shows what is ready and what is missing. A unit can have its own exam and review sheets, and an exam its Google Form.
