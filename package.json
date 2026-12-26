@@ -8,6 +8,8 @@
   },
   "scripts": {
     "dev": "node dev/start.ts",
+    "library": "node dev/start.ts --built --library ../masar-library",
+    "upload": "node tools/upload.ts ../../bacalorya --catalog ../Content_Catalog/bacalorya.json",
     "build": "tsc -b && vite build",
     "typecheck": "tsc -b",
     "test": "vitest run",

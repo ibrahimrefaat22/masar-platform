@@ -14,10 +14,11 @@ The working list. Update it with every commit. Resume from the first step that i
 | 8 | Accounts | Owner adds, stops and assigns. Stopping works on the next request |  Done |
 | 9 | Review | Independent security, accessibility and code review, findings fixed | Done |
 | 10 | Release notes | Setup guide for the owner, README and status updated | Done |
+| 11 | Real content, on the owner's computer | Every lesson has its slides, and each ready homework, exam and review is in its place, checked file by file | Done 2026-12-26 |
 
 ## Rules while working
 
-- Stage 1 only, with sample data. No real slides, homework, exams, answer keys, names, phone numbers or passwords in this repository.
+- Stage 1 only. No real slides, homework, exams, answer keys, names, phone numbers or passwords in this repository. Real content lives in the private library (`docs/CONTENT.md`).
 - Each step is tested, committed and pushed before the next one starts.
 - Lime is a small accent, never a large background. Motion is off for people who ask for reduced motion.
 
@@ -26,11 +27,15 @@ The working list. Update it with every commit. Resume from the first step that i
 - Cloudflare and Supabase accounts, then the first deployment. Steps in `SETUP.md`. Nothing has run on the real services yet.
 - A test on a real phone, a presenter remote and the academy's screen.
 - The weekly encrypted backup (DEC-66), once the database exists.
+- Google Form links for the online exams.
+- Homework and exams for first secondary. The slides are complete.
 - Real prices, ages, session counts, course descriptions and the WhatsApp number.
 - Age picker scene: balloons, cake or growing robot. All three stay until one is chosen.
 - Design changes to the current look.
 
 ## Notes
+- Migration `0004_papers.sql` added unit exams, reviews, online exam answers and the form link. Four real lessons, two for each year, were taught to the end with the internet off.
+- After a content change run `npm run upload`, then `npm run upload` again: it must say 0 to send.
 - The 3D scenes use Three.js directly, not React Three Fiber as planned in the technology choice. The approved scenes were already written that way, and it is one library less to download. It can be added later.
 - `npm run dev` serves the site with sample data on port 5180. Port 5173 is used by another project on the owner's computer.
 - Compare the age picker scenes at `/?ideas`.

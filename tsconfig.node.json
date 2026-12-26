@@ -26,6 +26,8 @@
     "tsBuildInfoFile": "node_modules/.tmp/node.tsbuildinfo"
   },
   "include": [
+    "tools",
+    "src/staff/types.ts",
     "worker",
     "dev",
     "tests/db",

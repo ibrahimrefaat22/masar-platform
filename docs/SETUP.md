@@ -60,8 +60,8 @@ The last command asks for the secret key and stores it encrypted at Cloudflare.
 ## 5. Content
 
 1. Sign in, open Courses, and add the courses with real prices, ages and session counts. A course stays hidden until **Visible on the site** is on.
-2. Open Content, add the lessons, and upload the slides. Pictures are ordered by file name and made smaller in the browser before they are sent.
-3. Cloudflare's free plan accepts 1,000 stored files a day. The current 701 slides fit in one day.
+2. Send all lessons at once with the bulk upload in the [content guide](CONTENT.md), using the site's address. Single files can be added on the Content page.
+3. Cloudflare's free plan accepts 1,000 stored files a day and 1 GB in all. The current content is about 850 files and 210 MB, so it fits in one day. The upload stops at 950 files and continues on the next run.
 
 ## 6. Check after the first release
 

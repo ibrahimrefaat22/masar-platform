@@ -3,7 +3,7 @@ import { WHATSAPP } from './config.ts';
 import { useLanguage } from './i18n.tsx';
 
 const ICONS = {
-  down: 'M12 4v11M7 11l5 5 5-5M5 20h14', eye: 'M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zM12 9a3 3 0 1 0 0 6a3 3 0 1 0 0-6', play: 'M7 4l13 8-13 8z', ok: 'M4 13l5 5L20 6', miss: 'M12 6v8M12 18.5v.1',
+  down: 'M12 4v11M7 11l5 5 5-5M5 20h14', eye: 'M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zM12 9a3 3 0 1 0 0 6a3 3 0 1 0 0-6', play: 'M7 4l13 8-13 8z', paper: 'M6 3h8l5 5v13H6zM14 3v5h5M9 13h7M9 17h5', link: 'M10 14a4 4 0 0 0 6 0l3-3a4 4 0 0 0-6-6l-1 1M14 10a4 4 0 0 0-6 0l-3 3a4 4 0 0 0 6 6l1-1', ok: 'M4 13l5 5L20 6', miss: 'M12 6v8M12 18.5v.1',
   up: 'M12 20V8M7 12l5-5 5 5M5 4h14', next: 'M9 5l7 7-7 7', prev: 'M15 5l-7 7 7 7', back: 'M4 5v5h5M4.5 10A8 8 0 1 1 4 14', full: 'M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5', close: 'M6 6l12 12M18 6L6 18', plus: 'M12 5v14M5 12h14',
   f: 'M12 20V5M5 11l7-7 7 7', r: 'M5 20v-6a5 5 0 0 1 5-5h9M14 4l5 5-5 5', l: 'M19 20v-6a5 5 0 0 0-5-5H5M10 4L5 9l5 5',
 };

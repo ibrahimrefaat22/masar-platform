@@ -20,7 +20,8 @@ Cloudflare Worker ── static files of the app
 | `worker/` | The Cloudflare Worker |
 | `shared/` | Types and rules used by both |
 | `supabase/migrations/` | Tables, row level security and functions |
-| `dev/` | Local stand-in for Supabase, sample data. Never deployed |
+| `dev/` | Local stand-in for Supabase, sample data, private library on disk. Never deployed |
+| `tools/` | Bulk upload of a content folder through the site's API |
 | `tests/` | Unit, database, API and browser tests |
 
 ## Decisions
@@ -37,6 +38,8 @@ Cloudflare Worker ── static files of the app
 | Answer keys | Opened from the lesson page. The presenting screen never receives their ids | Nothing to leak onto the projector |
 | Offline teaching | All slides of a lesson are stored in the browser before the "ready" mark, and removed on sign-out or when access ends | A lesson continues without internet |
 | Lesson display | `lessons.display` is `images` today. Another type can be added for one lesson | Animated lessons later, without touching the rest |
+| Unit exams and reviews | Rows of `app.lessons` with a `sort` of `exam` or `review`. A trigger accepts only the file kinds that suit each sort | They reuse versions, access rules and screens. Reviews are placed by their first lesson |
+| Online exam | A Google Form link on the lesson or the unit exam. Only Google Form addresses are accepted | The approved way for online students, with no exam engine to build |
 | Previous versions | Replacing a file adds a version. The last 3 are kept | Restore is possible, storage stays in the free limit |
 | Local work | The same migrations run in PGlite, behind the same HTTP calls as Supabase | Access rules are tested without an account |
 

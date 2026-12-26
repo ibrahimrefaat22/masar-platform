@@ -1,12 +1,17 @@
 /** Runs the worker in Node with local stand-ins for Supabase and KV. */
+import { join } from 'node:path';
 import worker from '../worker/index.ts';
 import type { Env } from '../worker/env.ts';
 import { loginToEmail } from '../shared/login.ts';
 import { openDb } from './local-db.ts';
-import { LOCAL_URL, localSupabase, memoryFiles, PUBLIC_KEY, SECRET_KEY } from './local-supabase.ts';
+import { diskFiles, LOCAL_URL, localSupabase, memoryFiles, PUBLIC_KEY, SECRET_KEY } from './local-supabase.ts';
 
-export async function localWorker() {
-  const db = await openDb(), supabase = localSupabase(db), files = memoryFiles();
+export const localWorker = () => run(undefined, memoryFiles());
+/** Data and files stay in `folder`. Only one program may use it at a time. */
+export const libraryWorker = (folder: string) => run(join(folder, 'db'), diskFiles(join(folder, 'files')));
+
+async function run<F extends Env['FILES']>(data: string | undefined, files: F) {
+  const db = await openDb(data), supabase = localSupabase(db);
   const env: Env = { SUPABASE_URL: LOCAL_URL, SUPABASE_KEY: PUBLIC_KEY, SUPABASE_SECRET_KEY: SECRET_KEY, FILES: files };
   const realFetch = globalThis.fetch;
   globalThis.fetch = (input, init) => {

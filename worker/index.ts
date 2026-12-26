@@ -35,7 +35,7 @@ const routes: Record<string, Handler> = {
   'POST /api/lesson': ({ session, body }) => session.rpc('lesson', { lesson: uuid(body.lesson) }),
   'POST /api/present': ({ session, body }) => session.rpc('present', { lesson: uuid(body.lesson) }),
 
-  'POST /api/lesson/save': ({ session, body: b }) => session.rpc('save_lesson', { course: text(b.course), term: b.term, unit: b.unit, number: b.number, title_ar: text(b.title_ar), title_en: text(b.title_en) }),
+  'POST /api/lesson/save': ({ session, body: b }) => session.rpc('save_lesson', { course: text(b.course), sort: text(b.sort ?? 'lesson'), term: b.term, unit: b.unit, number: b.number, title_ar: text(b.title_ar), title_en: text(b.title_en), form: text(b.form ?? '', 300) }),
   'POST /api/versions': ({ session, body: b }) => session.rpc('versions', { course: text(b.course), lesson: b.lesson === null ? null : uuid(b.lesson), kind: text(b.kind) }),
   'POST /api/versions/restore': ({ session, body }) => session.rpc('restore_version', { version: uuid(body.version) }),
 

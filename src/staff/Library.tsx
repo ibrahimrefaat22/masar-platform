@@ -2,10 +2,11 @@ import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router';
 import { get, useLoad } from '../api.ts';
 import { useLanguage } from '../i18n.tsx';
+import { Icon } from '../parts.tsx';
 import { explain } from './messages.ts';
 import { keptLessons } from './offline.ts';
-import { GradeAndTerm, lessonCode, usePicks, useSlideCount, useUnitName } from './picks.tsx';
-import type { LibraryCourse, Shown } from './types.ts';
+import { GradeAndTerm, lessonCode, usePicks, useRowName, useSlideCount, useUnitName } from './picks.tsx';
+import type { LessonLine, LibraryCourse, Shown } from './types.ts';
 
 export const loadLibrary = () => get<LibraryCourse[]>('library');
 
@@ -18,17 +19,19 @@ function Kept() {
 }
 
 function Lessons({ courses }: { courses: LibraryCourse[] }) {
-  const { t, lang } = useLanguage(), picks = usePicks(courses), unitName = useUnitName(), slides = useSlideCount(), { course, inTerm, units, unit } = picks;
+  const { t, lang } = useLanguage(), picks = usePicks(courses), unitName = useUnitName(), slides = useSlideCount(), rowName = useRowName(), { course, inTerm, units, unit } = picks, here = inTerm.filter((l) => l.unit === unit), papers = here.filter((l) => l.sort !== 'lesson');
+  const ready = (l: LessonLine) => l.files.homework && l.files.exam ? t('الواجب والامتحان جاهزين', 'Homework and exam ready') : l.files.homework ? t('الواجب جاهز، والامتحان لسه', 'Homework ready, exam in progress') : l.files.exam ? t('الامتحان جاهز، والواجب لسه', 'Exam ready, homework in progress') : t('الواجب والامتحان لسه بيتجهّزوا', 'Homework and exam in progress');
   return <div className="wrap">
     <div className="hd"><h1>{t('هتشرح إيه النهارده؟', 'What are you teaching today?')}</h1></div>
     <GradeAndTerm courses={courses} picks={picks} />
     <div className="units" role="group" aria-label={unitName(course.unit)}>{units.map((n) => <button key={n} type="button" aria-pressed={n === unit} onClick={() => picks.set({ unit: n })}><small>{unitName(course.unit)}</small>{n}</button>)}</div>
     {!units.length && <p>{t('مفيش دروس في الترم ده لسه.', 'No lessons in this term yet.')}</p>}
-    <ol className="road">{inTerm.filter((l) => l.unit === unit).map((l) => <li key={l.id}>
+    <ol className="road">{here.filter((l) => l.sort === 'lesson').map((l) => <li key={l.id}>
       <Link className="dot" to={`/lessons/${l.id}`} aria-label={t(`درس ${lessonCode(l)}`, `Lesson ${lessonCode(l)}`)}>{lessonCode(l)}</Link>
       <b>{l[lang] || (l.files.slides ? slides(l.files.slides) : t('السلايدز لسه بتتجهّز', 'Slides in progress'))}</b>
-      <span>{l.files.homework ? t('معاه واجب', 'Homework ready') : t('الواجب لسه بيتجهّز', 'Homework in progress')}</span>
+      <span>{ready(l)}</span>
     </li>)}</ol>
+    {papers.length > 0 && <ul className="papers">{papers.map((l) => <li key={l.id}><Link to={`/lessons/${l.id}`}><Icon name="paper" /><span><b>{rowName(l, course.unit)}</b>{l.sort === 'exam' && l[lang] && <small>{l[lang]}</small>}</span></Link></li>)}</ul>}
   </div>;
 }
 

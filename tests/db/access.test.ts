@@ -23,7 +23,7 @@ beforeAll(async () => {
   await add('instructor', 'instructor');
   await add('stopped', 'instructor');
   for (const c of ['bac-one', 'bac-two']) {
-    id[c] = await as('owner', 'save_lesson', { course: c, term: 1, unit: 1, number: 1, title_ar: '', title_en: '' });
+    id[c] = await as('owner', 'save_lesson', { course: c, sort: 'lesson', term: 1, unit: 1, number: 1, title_ar: '', title_en: '', form: '' });
     const files = [image(), image()];
     id[`${c}-slide`] = files[0]!.id;
     await as('owner', 'add_version', { course: c, lesson: id[c], kind: 'slides', files });
@@ -79,7 +79,7 @@ describe('changing content', () => {
     expect(await as('supervisor', 'may_edit', { course: 'bac-one' })).toBe(true);
     expect(await as('supervisor', 'may_edit', { course: 'bac-two' })).toBe(false);
     await denied(upload('supervisor', 'bac-two'));
-    await denied(as('supervisor', 'save_lesson', { course: 'bac-two', term: 1, unit: 1, number: 2, title_ar: '', title_en: '' }));
+    await denied(as('supervisor', 'save_lesson', { course: 'bac-two', sort: 'lesson', term: 1, unit: 1, number: 2, title_ar: '', title_en: '', form: '' }));
     const [other] = await as('owner', 'versions', { course: 'bac-two', lesson: id['bac-two'], kind: 'slides' });
     await denied(as('supervisor', 'restore_version', { version: other.id }));
   });
@@ -145,4 +145,24 @@ describe('accounts', () => {
   });
   test('the owner cannot lock themself out', () => denied(as('owner', 'save_staff', { person: id.owner, login: 'owner', name: 'Sample owner', role: 'owner', active: false, edits: [] }), 'PT400'));
   test('two people cannot share a sign-in name', () => denied(as('owner', 'save_staff', { person: id.stranger, login: 'instructor', name: 'Sample person', role: 'instructor', active: true, edits: [] }), 'PT409'));
+});
+
+describe('papers for a whole unit', () => {
+  const row = (sort: string, extra = {}) => as<string>('supervisor', 'save_lesson', { course: 'bac-one', sort, term: 1, unit: 1, number: 1, title_ar: '', title_en: '', form: '', ...extra });
+
+  test('a unit exam sits beside lesson 1 of the same unit, and takes exam files only', async () => {
+    const exam = await row('exam');
+    expect(exam).not.toBe(id['bac-one']);
+    await as('supervisor', 'add_version', { course: 'bac-one', lesson: exam, kind: 'online_exam_answers', files: [pdf()] });
+    await expect(as('supervisor', 'add_version', { course: 'bac-one', lesson: exam, kind: 'slides', files: [image()] })).rejects.toMatchObject({ message: 'wrong_kind' });
+    await expect(as('supervisor', 'add_version', { course: 'bac-one', lesson: id['bac-one'], kind: 'review', files: [pdf()] })).rejects.toMatchObject({ message: 'wrong_kind' });
+    const lines = (await as('instructor', 'library'))[0].lessons;
+    expect(lines.find((l: any) => l.id === exam)).toMatchObject({ sort: 'exam', files: { online_exam_answers: 1 } });
+  });
+
+  test('only a Google Form link is accepted for the online exam', async () => {
+    await row('exam', { form: 'https://forms.gle/abc123' });
+    for (const form of ['https://example.com/forms/', 'javascript:alert(1)', 'https://forms.gle.example.com/x', 'http://forms.gle/x']) await expect(row('exam', { form })).rejects.toMatchObject({ message: 'lesson_incomplete' });
+    expect((await as('instructor', 'library'))[0].lessons.find((l: any) => l.sort === 'exam').form).toBe('https://forms.gle/abc123');
+  });
 });

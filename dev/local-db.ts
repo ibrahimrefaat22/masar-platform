@@ -15,12 +15,18 @@ const SUPABASE_PARTS = `
   alter default privileges in schema public grant execute on functions to anon, authenticated;
 `;
 
+/** With a folder the data stays between runs, and later migrations are added to it. */
 export async function openDb(dataDir?: string) {
   const db = await PGlite.create(dataDir);
   const { rows } = await db.query<{ ready: boolean }>(`select to_regclass('auth.users') is not null as ready`);
   if (!rows[0]?.ready) {
     await db.exec(SUPABASE_PARTS);
-    for (const file of readdirSync(MIGRATIONS).filter((f) => f.endsWith('.sql')).sort()) await db.exec(readFileSync(new URL(file, MIGRATIONS), 'utf8'));
+    await db.exec('create schema local; create table local.migrations (file text primary key)');
+  }
+  const done = new Set((await db.query<{ file: string }>('select file from local.migrations')).rows.map((r) => r.file));
+  for (const file of readdirSync(MIGRATIONS).filter((f) => f.endsWith('.sql') && !done.has(f)).sort()) {
+    await db.exec(readFileSync(new URL(file, MIGRATIONS), 'utf8'));
+    await db.query('insert into local.migrations values ($1)', [file]);
   }
   return db;
 }

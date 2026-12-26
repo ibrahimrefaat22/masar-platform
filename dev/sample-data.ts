@@ -2,6 +2,7 @@
 import { randomUUID } from 'node:crypto';
 import { callAs } from './local-db.ts';
 import type { localWorker } from './local-worker.ts';
+import type { Env } from '../worker/env.ts';
 import { sampleImage, samplePdf } from './sample-image.ts';
 import { loginToEmail } from '../shared/login.ts';
 
@@ -26,7 +27,9 @@ const BOOK: Record<string, number[][][]> = {
 };
 const WITH_HOMEWORK = ['1-1', '1-2', '3-1', '3-2', '3-3', '4-1'];
 
-export async function addSamples(local: Awaited<ReturnType<typeof localWorker>>) {
+type Local = Pick<Awaited<ReturnType<typeof localWorker>>, 'db' | 'supabase' | 'addOwner'> & { files: Env['FILES'] };
+/** Without `lessons` the Baccalaureate courses stay empty, ready for real content. */
+export async function addSamples(local: Local, lessons = true) {
   const { db, supabase, files } = local;
   await local.addOwner('owner', SAMPLE_PASSWORD, 'مالك تجريبي');
   const { rows } = await db.query<{ id: string }>(`select id from app.staff where role = 'owner'`), owner = rows[0]!.id;
@@ -40,12 +43,16 @@ export async function addSamples(local: Awaited<ReturnType<typeof localWorker>>)
     await as('save_course', { course: { ...c, position, unit_name: c.id === 'bac1' ? 'chapter' : 'unit' } });
     await as('add_version', { course: c.id, lesson: null, kind: 'preview', files: run(3) });
   }
-  for (const [id, terms] of Object.entries(BOOK)) {
+  if (lessons) for (const [id, terms] of Object.entries(BOOK)) {
     let unit = 0;
     for (const [t, units] of terms.entries()) for (const lessons of units) {
       unit++;
+      if (unit === 1) {
+        const paper = id === 'bac1' ? 'review' : 'exam', row = await as<string>('save_lesson', { course: id, sort: paper, term: 1, unit, number: 1, title_ar: '', title_en: '', form: paper === 'exam' ? 'https://forms.gle/sample' : '' });
+        for (const kind of paper === 'exam' ? ['exam', 'exam_answers'] : ['review', 'review_answers']) await as('add_version', { course: id, lesson: row, kind, files: [store(pdf, 'application/pdf')] });
+      }
       for (const [i, slides] of lessons.entries()) {
-        const lesson = await as<string>('save_lesson', { course: id, term: t + 1, unit, number: i + 1, title_ar: '', title_en: '' });
+        const lesson = await as<string>('save_lesson', { course: id, sort: 'lesson', term: t + 1, unit, number: i + 1, title_ar: '', title_en: '', form: '' });
         await as('add_version', { course: id, lesson, kind: 'slides', files: run(slides) });
         if (id === 'bac2' && WITH_HOMEWORK.includes(`${unit}-${i + 1}`)) for (const kind of ['homework', 'homework_answers']) await as('add_version', { course: id, lesson, kind, files: [store(pdf, 'application/pdf')] });
       }

@@ -14,6 +14,7 @@ const TEXT: Record<string, [ar: string, en: string]> = {
   course_incomplete: ['الكورس ما يتنشرش من غير السن والسعرين. راجع الخانات.', 'A course needs its ages and both prices before it is published. Check the fields.'],
   password_unchanged: ['البيانات اتحفظت، بس الباسورد ما اتغيّرش. جرّب تاني.', 'The details were saved, but the password did not change. Try again.'],
   lesson_exists: ['الدرس ده موجود في الترم ده. اختاره من الجدول.', 'This lesson is already in this term. Choose it in the table.'],
+  lesson_incomplete: ['راجع اللينك. لازم يكون لينك Google Form.', 'Check the link. It must be a Google Form link.'],
   course_exists: ['الكود ده مستخدم لكورس تاني.', 'Another course uses this code.'],
   storage_full: ['مساحة المتصفح خلصت. فضّي مساحة وجرّب تاني.', 'The browser is out of space. Free some and try again.'],
 };

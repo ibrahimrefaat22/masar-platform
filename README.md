@@ -2,7 +2,7 @@
 
 A bilingual (Arabic / English) learning platform for Masar Academy, which teaches programming, robotics and Egyptian Baccalaureate programming to students aged 6 to 18.
 
-> **Status: stage 1 is built and tested locally. It is not online yet.** The first release waits for the hosting accounts and the real course details. Everything in the pictures is sample data.
+> **Status: stage 1 is built and tested locally. It is not online yet.** The first release waits for the hosting accounts and the real course details. Everything in the pictures is sample data. The real Baccalaureate lessons are already loaded in a private library on the owner's computer, never in this repository.
 
 ![Home page: a robot drives along a road of courses](docs/images/home.jpg)
 
@@ -14,7 +14,8 @@ A bilingual (Arabic / English) learning platform for Masar Academy, which teache
 
 - **Public website:** a 3D road of courses, a small robot programming game, an age picker, and course pages with prices and a free preview. Without 3D it works as plain text.
 - **Teaching:** any lesson within four choices, full screen, keyboard and presenter remote. A lesson marked "ready" is taught to the end with the internet off.
-- **Content:** upload, check, replace and restore slides, homework, exams and answers, limited to assigned courses.
+- **Content:** upload, check, replace and restore slides, homework, exams and answers, limited to assigned courses. Every lesson shows what is ready and what is missing. A unit can have its own exam and review sheets, and an exam its Google Form.
+- **Bulk upload:** one command sends a whole folder of lessons, and later only what changed.
 - **Accounts:** the owner adds, stops and assigns people. Access ends on the next request.
 
 ## Try it
@@ -31,9 +32,11 @@ npm run dev
 
 Open http://localhost:5180 and sign in as `owner`, `supervisor` or `instructor`. The sample password is printed in the terminal.
 
+With real content: `npm run library` keeps the data and files in a folder on this computer, and `npm run upload` fills it. See the [content guide](docs/CONTENT.md).
+
 `npm run check` runs the type check, the unit, database and API tests, and the build. `npm run test:e2e` runs the browser tests, including teaching without internet and an accessibility scan of every page in both languages. They need Google Chrome.
 
-How it works: [architecture](docs/ARCHITECTURE.md). Putting it online: [setup guide](docs/SETUP.md). Work so far: [progress](docs/PROGRESS.md).
+How it works: [architecture](docs/ARCHITECTURE.md). Putting it online: [setup guide](docs/SETUP.md). Loading lessons: [content guide](docs/CONTENT.md). Work so far: [progress](docs/PROGRESS.md).
 
 ## The whole product
 

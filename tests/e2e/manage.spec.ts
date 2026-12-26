@@ -8,17 +8,17 @@ const pdf = { name: 'work.pdf', mimeType: 'application/pdf', buffer: Buffer.from
 test('the owner adds a lesson, uploads slides, replaces them and brings the old ones back', async ({ page }) => {
   await signIn(page, 'owner');
   await page.goto('/content?course=bac2&term=1');
-  await page.getByRole('button', { name: 'درس جديد' }).click();
+  await page.getByRole('button', { name: 'درس أو امتحان جديد' }).click();
   await page.getByLabel('رقم الوحدة أو الشابتر').fill('90');
   await page.getByLabel('رقم الدرس').fill('1');
-  await page.getByRole('button', { name: 'ضيف الدرس' }).click();
-  await page.getByRole('button', { name: 'السلايدز 90-1، ناقص' }).click();
+  await page.getByRole('button', { name: 'ضيفه' }).click();
+  await page.getByRole('button', { name: 'السلايدز، درس 90-1، ناقص' }).click();
   const input = page.locator('input[data-kind=slides]');
   await input.setInputFiles([await picture(page, '10.png', '#111111'), await picture(page, '2.png', '#366313')]);
   await expect(page.locator('.thumbs li')).toHaveCount(2);
   await page.getByRole('button', { name: 'ارفع', exact: true }).click();
   await expect(page.locator('.ver li')).toHaveCount(1);
-  await expect(page.getByRole('button', { name: 'السلايدز 90-1، موجود' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'السلايدز، درس 90-1، موجود' })).toBeVisible();
   await input.setInputFiles([await picture(page, '1.png', '#444444')]);
   await page.getByRole('button', { name: 'ارفع', exact: true }).click();
   await expect(page.locator('.ver li').filter({ hasText: 'الحالية' })).toContainText('النسخة 2');
@@ -29,7 +29,7 @@ test('the owner adds a lesson, uploads slides, replaces them and brings the old 
 test('a wrong file is refused before it is sent', async ({ page }) => {
   await signIn(page, 'owner');
   await page.goto('/content?course=bac2&term=1');
-  await page.getByRole('button', { name: /^السلايدز 1-1،/ }).click();
+  await page.getByRole('button', { name: /^السلايدز، درس 1-1،/ }).click();
   await page.locator('input[data-kind=slides]').setInputFiles(pdf);
   await expect(page.getByRole('alert')).toContainText('نوع الملف مش مناسب');
 });
@@ -95,9 +95,9 @@ test('management pages fit a 360 px phone', async ({ page }) => {
 test('a number or code already in use is refused', async ({ page }) => {
   await signIn(page, 'owner');
   await page.goto('/content?course=bac2&term=1');
-  await page.getByRole('button', { name: 'درس جديد' }).click();
+  await page.getByRole('button', { name: 'درس أو امتحان جديد' }).click();
   await page.getByLabel('رقم الوحدة أو الشابتر').fill('1'); await page.getByLabel('رقم الدرس').fill('1');
-  await page.getByRole('button', { name: 'ضيف الدرس' }).click();
+  await page.getByRole('button', { name: 'ضيفه' }).click();
   await expect(page.getByRole('alert')).toContainText('موجود في الترم ده');
   await page.goto('/manage-courses');
   await page.getByRole('button', { name: 'كورس جديد' }).click();
@@ -112,4 +112,25 @@ test('on a phone the editing panel comes into view under the bar', async ({ page
   await page.goto('/accounts');
   await page.getByRole('button', { name: 'عدّل سوبرفايزر تجريبي' }).click();
   await expect.poll(() => page.evaluate(() => { const title = document.querySelector('.side h2')!.getBoundingClientRect(), bar = document.querySelector('.abar')!.getBoundingClientRect(); return title.top >= bar.bottom && title.bottom < innerHeight; })).toBe(true);
+});
+
+test('a unit exam with its online form reaches the instructor', async ({ page, browser }) => {
+  await signIn(page, 'supervisor');
+  await page.goto('/content?course=bac2&term=1');
+  await page.getByRole('button', { name: 'درس أو امتحان جديد' }).click();
+  await page.getByLabel('النوع').selectOption('exam');
+  await page.getByLabel('رقم الوحدة').fill('2');
+  await page.getByLabel(/لينك الامتحان الأونلاين/).fill('https://example.com/form');
+  await page.getByRole('button', { name: 'ضيفه' }).click();
+  await expect(page.getByRole('alert')).toContainText('Google Form');
+  await page.getByLabel(/لينك الامتحان الأونلاين/).fill('https://forms.gle/unit2');
+  await page.getByRole('button', { name: 'ضيفه' }).click();
+  await expect(page.getByText('امتحان الوحدة 2')).toBeVisible();
+  const other = await browser.newPage();
+  await signIn(other, 'instructor');
+  await other.goto('/lessons?course=bac2&term=1&unit=2');
+  await other.getByRole('link', { name: 'امتحان الوحدة 2' }).click();
+  await expect(other.getByRole('link', { name: 'افتحه' })).toHaveAttribute('href', 'https://forms.gle/unit2');
+  await expect(other.getByRole('button', { name: 'ابدأ الشرح' })).toHaveCount(0);
+  await other.close();
 });

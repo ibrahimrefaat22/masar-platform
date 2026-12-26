@@ -1,10 +1,16 @@
 import { useSearchParams } from 'react-router';
 import { useLanguage } from '../i18n.tsx';
 import { Segments } from '../parts.tsx';
-import type { LibraryCourse } from './types.ts';
+import type { LibraryCourse, Sort } from './types.ts';
 
 const unique = (list: number[]) => [...new Set(list)].sort((a, b) => a - b);
 export const lessonCode = (l: { unit: number; number: number }) => `${l.unit}-${l.number}`;
+/** "Lesson 2-1", "Unit 2 exam" or "Chapter 6 review: lessons 1 to 6". */
+export function useRowName() {
+  const { t, lang } = useLanguage(), unitName = useUnitName();
+  return (l: { sort: Sort; unit: number; number: number; ar: string; en: string }, unit: 'unit' | 'chapter') => l.sort === 'lesson' ? t(`درس ${lessonCode(l)}`, `Lesson ${lessonCode(l)}`)
+    : l.sort === 'exam' ? t(`امتحان ${unit === 'chapter' ? 'شابتر' : 'الوحدة'} ${l.unit}`, `${unitName(unit)} ${l.unit} exam`) : t(`مراجعة ${unitName(unit)} ${l.unit}`, `${unitName(unit)} ${l.unit} review`) + `: ${l[lang] || t(`جزء ${l.number}`, `part ${l.number}`)}`;
+}
 
 /** The chosen grade, term and unit. They live in the address, so going back returns to the same place. */
 export function usePicks(courses: LibraryCourse[]) {

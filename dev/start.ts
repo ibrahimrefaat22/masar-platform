@@ -1,16 +1,29 @@
-/** `npm run dev` serves the source with live reload. With --built it serves dist/ the way Cloudflare does. */
-import { createReadStream, existsSync, readFileSync, statSync } from 'node:fs';
+/**
+ * `npm run dev` serves the source with live reload. With --built it serves dist/ the way Cloudflare does.
+ * With --library FOLDER the content stays in that folder between runs, in place of the samples.
+ */
+import { createReadStream, existsSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
-import { extname, join, normalize } from 'node:path';
+import { extname, join, normalize, resolve } from 'node:path';
 import { Readable } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
-import { localWorker } from './local-worker.ts';
+import { libraryWorker, localWorker } from './local-worker.ts';
 import { addSamples, SAMPLE_PASSWORD } from './sample-data.ts';
 
 const PORT = Number(process.env.PORT ?? 5180), DIST = new URL('../dist/', import.meta.url).pathname.replace(/%20/g, ' ').replace(/%26/g, '&');
 const TYPES: Record<string, string> = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.woff2': 'font/woff2', '.woff': 'font/woff', '.png': 'image/png', '.svg': 'image/svg+xml', '.webmanifest': 'application/manifest+json' };
-const local = await localWorker();
-await addSamples(local);
+const at = process.argv.indexOf('--library'), library = at > 0 ? resolve(process.argv[at + 1]!) : null;
+if (library) {
+  // two programs on one database would damage it
+  const lock = join(library, 'in-use'), other = existsSync(lock) ? Number(readFileSync(lock, 'utf8')) : 0;
+  const alive = (pid: number) => { try { process.kill(pid, 0); return true; } catch { return false; } };
+  if (other && alive(other)) { console.error(`This library is already open (process ${other}).`); process.exit(1); }
+  mkdirSync(library, { recursive: true }); writeFileSync(lock, String(process.pid));
+  const close = () => { void local.db.close().finally(() => { rmSync(lock, { force: true }); process.exit(0); }); };
+  process.on('SIGINT', close); process.on('SIGTERM', close);
+}
+const local = library ? await libraryWorker(library) : await localWorker();
+if (!(await local.db.query('select 1 from app.staff')).rows.length) await addSamples(local, !library);
 
 async function worker(req: IncomingMessage, res: ServerResponse) {
   const chunks: Buffer[] = []; for await (const c of req) chunks.push(c as Buffer);

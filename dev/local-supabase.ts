@@ -1,4 +1,8 @@
 /** Answers the few Supabase HTTP calls the worker makes, backed by the real migrations. Local work and tests only. */
+import { createReadStream, existsSync, mkdirSync } from 'node:fs';
+import { rename, rm, writeFile } from 'node:fs/promises';
+import { join } from 'node:path';
+import { Readable } from 'node:stream';
 import { randomBytes, randomUUID, scryptSync, timingSafeEqual } from 'node:crypto';
 import type { PGlite } from '@electric-sql/pglite';
 import { callAs, DbError } from './local-db.ts';
@@ -92,5 +96,17 @@ export function memoryFiles() {
     put: async (key: string, data: ArrayBuffer, options?: { metadata?: { at: number } }) => { store.set(key, { data, metadata: options?.metadata }); },
     delete: async (key: string) => { store.delete(key); },
     list: async ({ prefix }: { prefix: string }) => ({ keys: [...store].filter(([k]) => k.startsWith(prefix)).map(([name, f]) => ({ name, metadata: f.metadata })), list_complete: true }),
+  };
+}
+
+/** The same store in a folder, for a library that stays on this computer. */
+export function diskFiles(folder: string) {
+  mkdirSync(folder, { recursive: true });
+  const path = (key: string) => join(folder, key.replaceAll('/', '_'));
+  return {
+    get: async (key: string) => (existsSync(path(key)) ? (Readable.toWeb(createReadStream(path(key))) as unknown as ReadableStream) : null),
+    put: async (key: string, data: ArrayBuffer) => { await writeFile(path(key) + '.part', new Uint8Array(data)); await rename(path(key) + '.part', path(key)); },
+    delete: async (key: string) => rm(path(key), { force: true }),
+    list: async () => ({ keys: [], list_complete: true }),
   };
 }
