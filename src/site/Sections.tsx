@@ -35,7 +35,7 @@ export function Session() {
   useEffect(() => board.current?.show(stepPicture(step)), [board, step]);
   useEffect(() => () => clearTimeout(wait.current), []);
   return <section id="session"><div className="wrap session">
-    <div className="lead"><h2>{t('السيشن بتمشي إزاي؟', 'How does a session work?')}</h2><p>{t('نفس الخطوات أونلاين أو في الأكاديمية.', 'The same steps online or at the academy.')}</p></div>
+    <div className="lead"><h2>{t('السيشن بتمشي إزاي؟', 'How does a session work?')}</h2><p>{t('ساعتين، بنفس الخطوات أونلاين أو في الأكاديمية.', 'Two hours, with the same steps online or at the academy.')}</p></div>
     <div className="scene" ref={host} />
     <ol className="steps" onPointerLeave={() => clearTimeout(wait.current)}>{STEPS.map((s, i) => <li key={i}><button type="button" aria-current={i === step ? 'step' : undefined} onClick={() => setStep(i)} onPointerEnter={(e) => { clearTimeout(wait.current); if (e.pointerType === 'mouse') wait.current = window.setTimeout(() => setStep(i), 160); }}><i aria-hidden="true">{i + 1}</i><span><b>{t(...s.title)}</b><small>{t(...s.text)}</small></span></button></li>)}</ol>
   </div></section>;
