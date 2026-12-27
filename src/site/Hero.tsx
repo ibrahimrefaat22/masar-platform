@@ -21,13 +21,20 @@ const Moving = ({ text }: { text: string }) => text.split(' ').flatMap((word, i)
 
 export function Hero({ courses }: { courses: Course[] }) {
   const { lang, t } = useLanguage(), [near, setNear] = useState(0), first = useRef(true), finger = useRef<number | null>(null), last = STATIONS.length - 1;
-  const step = (by: 1 | -1) => road.current?.step(by), forward = lang === 'en' ? 'ArrowRight' : 'ArrowLeft', back = lang === 'en' ? 'ArrowLeft' : 'ArrowRight';
+  // a press before the 3D has arrived is kept, and the robot starts from it
+  const early = useRef(0);
+  const goTo = (i: number) => { if (road.current) road.current.goTo(i); else early.current = i; };
+  const step = (by: 1 | -1) => { if (road.current) road.current.step(by); else early.current = Math.min(last, Math.max(0, early.current + by)); };
+  const forward = lang === 'en' ? 'ArrowRight' : 'ArrowLeft', back = lang === 'en' ? 'ArrowLeft' : 'ArrowRight';
   const factsOf = (id?: string) => { const c = courses.find((x) => x.id === id); return c && <p className="cost">{t(`من ${c.from} لـ ${c.to} سنة، ${c.month} جنيه في الشهر`, `Ages ${c.from} to ${c.to}, ${c.month} EGP a month`)}</p>; };
   const now = useRef(lang); now.current = lang;
   const [trip, road] = useScene<Road>(async (host, signal) => {
     const { mountRoad } = await import('../scenes/road.js');
     signal.throwIfAborted();
-    return mountRoad(host, { lang: now.current, onNear: setNear, signal });
+    const made = mountRoad(host, { lang: now.current, onNear: setNear, signal });
+    if (early.current) made.goTo(early.current);
+    early.current = 0;
+    return made;
   });
   useEffect(() => { if (first.current) first.current = false; else road.current?.setLang(lang); }, [lang, road]);
   useEffect(() => {
@@ -54,7 +61,7 @@ export function Hero({ courses }: { courses: Course[] }) {
       })}
       <nav className="stops" aria-label={t('المحطات', 'Stations')}>
         <button type="button" className="hop" disabled={!near} aria-label={t('المحطة اللي قبلها', 'Previous station')} onClick={() => step(-1)}><Icon name={t('next', 'prev') as 'next' | 'prev'} /></button>
-        <div className="halts">{STATIONS.map((s, i) => <button key={i} type="button" aria-current={i === near} onClick={() => road.current?.goTo(i)}><span>{t(...s.name)}</span></button>)}</div>
+        <div className="halts">{STATIONS.map((s, i) => <button key={i} type="button" aria-current={i === near} onClick={() => goTo(i)}><span>{t(...s.name)}</span></button>)}</div>
         <button type="button" className="hop" disabled={near === last} aria-label={t('المحطة اللي بعدها', 'Next station')} onClick={() => step(1)}><Icon name={t('prev', 'next') as 'next' | 'prev'} /></button>
       </nav>
     </div>

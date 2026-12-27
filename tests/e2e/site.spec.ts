@@ -116,6 +116,18 @@ test('each station leads to its course, and the road is one screen that moves wi
   expect(await page.evaluate(() => document.querySelector<HTMLElement>('#trip')!.offsetHeight <= innerHeight)).toBe(true);
 });
 
+test('a press on the road before its 3D has arrived is not lost', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  let arrive = () => {};
+  const held = new Promise<void>((done) => { arrive = done; });
+  await page.route(/\/assets\/road-.*\.js$/, async (route) => { await held; await route.continue(); });
+  await page.goto('/');
+  await page.getByRole('button', { name: 'ابدأ الطريق' }).click();
+  await expect(page.locator('.pin canvas')).toHaveCount(0);
+  arrive();
+  await expect(page.locator('.halts [aria-current=true]')).toHaveText('سكراتش');
+});
+
 const PAGES: [string, string, string][] = [['عن مسار', '/about', 'عن مسار'], ['الكورسات', '/courses', 'الكورسات'], ['البكالوريا', '/baccalaureate', 'البكالوريا'], ['أولياء الأمور', '/parents', 'إنت كولي أمر هتتابع إزاي؟'], ['الأسئلة الشائعة', '/faq', 'الأسئلة الشائعة'], ['تواصل معنا', '/contact', 'تواصل معنا']];
 
 test('the menu opens every page and marks the open one', async ({ page }) => {
