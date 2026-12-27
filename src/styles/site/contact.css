@@ -1,0 +1,58 @@
+/* The message is written for the visitor */
+.write {
+  margin-top: 26px;
+}
+.wishes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.wishes button {
+  min-height: 46px;
+  padding: 0 18px;
+  border-radius: 999px;
+  border: 2px solid var(--line);
+  font-weight: 600;
+  transition:
+    background 0.2s,
+    color 0.2s;
+}
+.wishes button:hover {
+  border-color: var(--ink);
+}
+.wishes button[aria-pressed='true'] {
+  background: var(--ink);
+  border-color: var(--ink);
+  color: #fff;
+}
+.write .bubble {
+  width: fit-content;
+  max-width: 100%;
+  margin: 24px 0;
+  padding: 18px 24px;
+  border-radius: 26px;
+  border-start-start-radius: 6px;
+  background: #dde8d3;
+  font-size: 20px;
+  font-weight: 600;
+}
+.reach:not(:empty) {
+  display: grid;
+  gap: 4px;
+  margin-top: 20px;
+}
+.reach a {
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  font-weight: 600;
+}
+@media (max-width: 860px) {
+  .write {
+    grid-row: 4;
+  }
+  .write .bubble {
+    font-size: 18px;
+    margin: 18px 0;
+  }
+}

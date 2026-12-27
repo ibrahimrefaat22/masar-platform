@@ -1,0 +1,212 @@
+/* The frame of the staff pages: the bar, the headings, rows and messages. The course and privacy pages use its headings too */
+[hidden] {
+  display: none !important;
+}
+.app {
+  min-height: 100vh;
+  padding-bottom: 120px;
+  background: var(--paper);
+}
+.app h1 {
+  font-size: clamp(32px, 4.4vw, 56px);
+  line-height: 1.25;
+}
+.app h2 {
+  font-size: clamp(22px, 2.3vw, 28px);
+  line-height: 1.4;
+}
+.app h3 {
+  font-size: 18px;
+}
+.mute {
+  color: var(--mute);
+}
+.abar {
+  position: sticky;
+  top: 0;
+  z-index: 6;
+  display: flex;
+  align-items: center;
+  gap: 32px;
+  padding: 14px clamp(16px, 4vw, 56px);
+  background: var(--paper);
+}
+.abar img {
+  height: 48px;
+  display: block;
+}
+.abar nav {
+  display: flex;
+  gap: 6px;
+}
+.abar nav a {
+  padding: 10px 16px;
+  border-radius: 999px;
+  font-weight: 600;
+}
+.abar nav a[aria-current] {
+  background: var(--stone);
+}
+.who {
+  margin-inline-start: auto;
+  font-weight: 600;
+  line-height: 1.35;
+  text-align: end;
+}
+.who small {
+  display: block;
+  font-weight: 400;
+  color: var(--mute);
+  font-size: 13px;
+}
+.abar [data-lang] {
+  font-weight: 600;
+}
+.scr > .wrap {
+  padding-top: 36px;
+}
+.hd {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 24px;
+  margin-bottom: 28px;
+}
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 18px;
+  align-items: center;
+}
+.row.mid {
+  justify-content: center;
+  margin-top: 28px;
+}
+@media (max-width: 860px) {
+  .abar {
+    flex-wrap: wrap;
+    gap: 8px 14px;
+    padding-block: 10px;
+  }
+  .abar img {
+    height: 42px;
+  }
+  .abar nav {
+    order: 9;
+    width: 100%;
+    gap: 4px;
+  }
+  .abar nav a {
+    flex: 1;
+    text-align: center;
+    padding: 8px 4px;
+    font-size: 15px;
+    white-space: nowrap;
+  }
+  .scr > .wrap {
+    padding-top: 22px;
+  }
+  .who {
+    font-size: 15px;
+  }
+}
+.lone {
+  padding-top: 160px;
+  display: grid;
+  justify-items: start;
+  gap: 16px;
+}
+.app {
+  padding-bottom: 80px;
+}
+.abar > button {
+  font-weight: 600;
+  white-space: nowrap;
+}
+.err {
+  font-weight: 600;
+  padding: 12px 18px;
+  border-radius: 16px;
+  background: var(--stone);
+  border-inline-start: 6px solid var(--ink);
+}
+@media (max-width: 860px) {
+  .who {
+    margin-inline-start: auto;
+  }
+  .abar nav {
+    overflow-x: auto;
+  }
+}
+.abar a,
+.bar > a,
+footer a {
+  min-height: 44px;
+  min-width: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.abar {
+  view-transition-name: bar;
+}
+.abar nav a[aria-current] {
+  view-transition-name: here;
+}
+html[data-vt] :is(.abar, .abar nav a[aria-current]) {
+  view-transition-name: none;
+}
+@media (hover: hover) {
+  .abar nav a {
+    transition: background 0.25s;
+  }
+  .abar nav a:not([aria-current]):hover {
+    background: rgb(239 241 236/0.7);
+  }
+}
+/* the way to the public site, from every staff page */
+.site {
+  gap: 8px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.who {
+  white-space: nowrap;
+}
+@media (max-width: 1180px) {
+  .abar {
+    gap: 18px;
+  }
+  .site span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}
+@media (max-width: 860px) {
+  .abar {
+    gap: 6px 10px;
+  }
+  .who {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .abar nav {
+    gap: 2px;
+  }
+}
+@media (max-width: 400px) {
+  .abar nav a {
+    font-size: 14px;
+    padding-inline: 2px;
+  }
+  .abar > button {
+    font-size: 15px;
+  }
+}

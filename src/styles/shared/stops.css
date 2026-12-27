@@ -1,0 +1,158 @@
+/* The road as a list: the units of a course, and the lessons of a unit */
+.road {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(168px, 1fr));
+  row-gap: 44px;
+  margin-top: 32px;
+  line-height: 1.5;
+}
+.road.five {
+  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+}
+.road li {
+  position: relative;
+  padding-top: 92px;
+  text-align: center;
+}
+.road li::before {
+  content: '';
+  position: absolute;
+  inset-inline: -1px;
+  top: 20px;
+  height: 44px;
+  background: #1b1d19;
+}
+.road li::after {
+  content: '';
+  position: absolute;
+  inset-inline: 0;
+  top: 40px;
+  height: 4px;
+  background: repeating-linear-gradient(90deg, #8e8e8e 0 14px, transparent 14px 28px);
+}
+.road li:first-child::before {
+  border-start-start-radius: 22px;
+  border-end-start-radius: 22px;
+}
+.road li:last-child::before {
+  border-start-end-radius: 22px;
+  border-end-end-radius: 22px;
+}
+.dot {
+  position: absolute;
+  z-index: 1;
+  top: 4px;
+  left: 50%;
+  translate: -50% 0;
+  display: grid;
+  place-items: center;
+  width: 76px;
+  height: 76px;
+  padding: 0;
+  border-radius: 50%;
+  background: #fff;
+  border: 7px solid #1b1d19;
+  font-weight: 800;
+  font-size: 19px;
+  transition:
+    scale 0.3s cubic-bezier(0.3, 1.6, 0.5, 1),
+    background 0.2s;
+}
+.dot.cur,
+button.dot:hover {
+  background: var(--lime);
+}
+button.dot:hover {
+  scale: 1.1;
+}
+.road b,
+.road li > span:not(.dot) {
+  display: block;
+}
+.road li > span:not(.dot) {
+  font-size: 14px;
+  color: var(--mute);
+}
+@media (max-width: 860px) {
+  .road,
+  .road.five {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: 0;
+  }
+  .road li {
+    padding: 0;
+    padding-inline-start: 92px;
+    min-height: 96px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    text-align: start;
+  }
+  .road li::before {
+    inset-block: 0;
+    inset-inline: 16px auto;
+    width: 44px;
+    height: auto;
+    border-radius: 0 !important;
+  }
+  .road li:first-child::before {
+    border-radius: 22px 22px 0 0 !important;
+  }
+  .road li:last-child::before {
+    border-radius: 0 0 22px 22px !important;
+  }
+  .road li::after {
+    inset-block: 0;
+    inset-inline: 36px auto;
+    width: 4px;
+    height: auto;
+    background: repeating-linear-gradient(#8e8e8e 0 14px, transparent 14px 28px);
+  }
+  .dot {
+    left: auto;
+    inset-inline-start: 0;
+    top: 50%;
+    translate: 0 -50%;
+  }
+}
+a.dot {
+  display: grid;
+}
+a.dot:hover,
+a.dot:focus-visible {
+  background: var(--lime);
+  scale: 1.1;
+}
+@keyframes pop {
+  from {
+    opacity: 0;
+    scale: 0.3;
+  }
+}
+.road {
+  animation: lay 0.7s cubic-bezier(0.3, 0.7, 0.2, 1) backwards;
+}
+[lang='en'] .road {
+  animation-name: lay-en;
+}
+.road .dot {
+  animation: pop 0.45s cubic-bezier(0.3, 1.6, 0.5, 1) backwards;
+}
+.road li:nth-child(1) .dot {
+  animation-delay: 0.1s;
+}
+.road li:nth-child(2) .dot {
+  animation-delay: 0.18s;
+}
+.road li:nth-child(3) .dot {
+  animation-delay: 0.26s;
+}
+.road li:nth-child(4) .dot {
+  animation-delay: 0.34s;
+}
+.road li:nth-child(5) .dot {
+  animation-delay: 0.42s;
+}
+.road li:nth-child(n + 6) .dot {
+  animation-delay: 0.5s;
+}

@@ -1,8 +1,6 @@
 import '@fontsource-variable/alexandria/index.css';
 import '@fontsource/ibm-plex-mono/600.css';
-import './styles/base.css';
-import './styles/home.css';
-import './styles/app.css';
+import './styles/index.css';
 import { lazy, Suspense } from 'react';
 import { createRoot } from 'react-dom/client';
 import { createBrowserRouter, RouterProvider } from 'react-router';

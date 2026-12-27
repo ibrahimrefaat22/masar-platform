@@ -1,0 +1,219 @@
+/* Sign in: the form over the public site, the robot over the form */
+.app:has(> .gate) {
+  padding: 0;
+}
+.behind {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  z-index: 0;
+}
+.behind .say {
+  opacity: 0 !important;
+}
+.shade {
+  position: fixed;
+  inset: 0;
+  background: rgb(10 10 10/0.3);
+  animation: shade 0.4s;
+  transition: opacity 0.35s 0.5s;
+}
+@keyframes shade {
+  from {
+    opacity: 0;
+  }
+}
+.gate {
+  position: relative;
+  z-index: 1;
+  min-height: 100vh;
+  min-height: 100svh;
+  display: grid;
+  align-items: center;
+  justify-items: start;
+  padding: 20px clamp(24px, 6vw, 110px);
+  overflow: clip;
+}
+.sheet {
+  position: relative;
+  width: min(470px, 100%);
+  padding-top: 150px;
+  animation: drawer 0.55s cubic-bezier(0.2, 0.8, 0.2, 1);
+  transition: translate 0.4s 0.45s cubic-bezier(0.5, 0, 0.8, 0.4);
+}
+.gate.in .sheet {
+  translate: calc(100% + 130px);
+}
+[lang='en'] .gate.in .sheet {
+  translate: calc(-100% - 130px);
+}
+.gate.in .shade {
+  opacity: 0;
+}
+@keyframes drawer {
+  from {
+    translate: calc(100% + 130px);
+  }
+}
+[lang='en'] .sheet {
+  animation-name: drawer-en;
+}
+@keyframes drawer-en {
+  from {
+    translate: calc(-100% - 130px);
+  }
+}
+.perch {
+  position: absolute;
+  z-index: 2;
+  inset: -90px 0 auto;
+  height: 290px;
+  pointer-events: none;
+}
+.perch canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.card {
+  position: relative;
+  padding: 34px 40px 32px;
+  background: var(--paper);
+  border-radius: 28px;
+  box-shadow: 0 24px 60px rgb(10 10 10/0.2);
+}
+.app .card h1 {
+  font-size: clamp(32px, 3vw, 42px);
+  line-height: 1.35;
+}
+.tools {
+  position: absolute;
+  top: 14px;
+  inset-inline-end: 14px;
+  display: flex;
+  align-items: center;
+}
+.tools > * {
+  min-width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  border-radius: 22px;
+  padding: 0 8px;
+  font-weight: 600;
+  font-size: 15px;
+  transition: background 0.2s;
+}
+.tools > :hover {
+  background: var(--stone);
+}
+.card label {
+  display: block;
+  font-weight: 600;
+  font-size: 15px;
+  margin: 16px 0 6px;
+}
+.card form {
+  margin-top: 22px;
+}
+.app .card input {
+  width: 100%;
+  min-height: 58px;
+  border-width: 1.5px;
+  border-radius: 14px;
+  font-size: 18px;
+  transition:
+    border-color 0.2s,
+    box-shadow 0.2s;
+}
+.app .card input:hover {
+  border-color: #7c857f;
+}
+.app .card input:focus {
+  border-color: var(--ink);
+  box-shadow: 0 0 0 4px rgb(54 99 19/0.18);
+}
+.app .card input[aria-invalid='true'] {
+  border-color: var(--ink);
+}
+.secret {
+  position: relative;
+}
+.app .secret input {
+  padding-right: 58px;
+}
+.secret button {
+  position: absolute;
+  right: 5px;
+  top: 5px;
+  width: 48px;
+  height: 48px;
+  display: grid;
+  place-items: center;
+  color: var(--mute);
+  border-radius: 11px;
+  transition:
+    background 0.2s,
+    color 0.2s;
+}
+.secret button:hover {
+  background: var(--stone);
+  color: var(--ink);
+}
+.hint {
+  font-size: 14px;
+  font-weight: 600;
+  margin-top: 8px;
+}
+.card .err {
+  margin-top: 16px;
+  animation: nudge 0.4s;
+}
+.card .btn {
+  width: 100%;
+  margin-top: 24px;
+  min-height: 58px;
+  border-radius: 14px;
+  font-size: 18px;
+}
+.card .btn:disabled {
+  opacity: 1;
+}
+.gate.in .btn {
+  background: var(--olive);
+}
+.card .small {
+  margin-top: 16px;
+  font-size: 15px;
+}
+@media (max-width: 860px) {
+  .gate {
+    align-items: end;
+    padding: 8px;
+  }
+  .sheet {
+    width: 100%;
+    padding-top: 128px;
+    animation-name: sheet !important;
+  }
+  .perch {
+    height: 260px;
+  }
+  .card {
+    padding: 26px 20px 22px;
+    border-radius: 26px;
+  }
+  .gate.in .sheet,
+  [lang='en'] .gate.in .sheet {
+    translate: 0 calc(100% + 20px);
+  }
+  @keyframes sheet {
+    from {
+      translate: 0 calc(100% + 20px);
+    }
+  }
+  .hint {
+    display: none;
+  }
+}

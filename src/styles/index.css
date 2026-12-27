@@ -1,0 +1,34 @@
+/* One file for each screen, with its own phone rules inside. The order matters: shared parts first, then the public site, then the staff pages */
+@import './shared/base.css';
+@import './shared/parts.css';
+@import './shared/bar.css';
+@import './shared/frame.css';
+@import './shared/stops.css';
+@import './shared/motion.css';
+
+@import './site/page.css';
+@import './site/road.css';
+@import './site/game.css';
+@import './site/age.css';
+@import './site/courses.css';
+@import './site/course.css';
+@import './site/footer.css';
+@import './site/about.css';
+@import './site/questions.css';
+@import './site/privacy.css';
+@import './site/opening.css';
+@import './site/inside.css';
+@import './site/parents.css';
+@import './site/up.css';
+@import './site/baccalaureate.css';
+@import './site/contact.css';
+
+@import './staff/form.css';
+@import './staff/sign-in.css';
+@import './staff/home.css';
+@import './staff/lessons.css';
+@import './staff/lesson.css';
+@import './staff/teaching.css';
+@import './staff/content.css';
+@import './staff/courses.css';
+@import './staff/accounts.css';

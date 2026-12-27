@@ -1,0 +1,151 @@
+/* The robot game: the board and the commands */
+#play {
+  background: var(--stone);
+}
+.play {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  gap: 0 32px;
+  align-items: center;
+}
+.copy {
+  align-self: end;
+}
+.copy p {
+  margin-top: 12px;
+  color: var(--mute);
+  font-size: 19px;
+}
+.board {
+  position: relative;
+  height: min(76vh, 640px);
+  grid-column: 2;
+  grid-row: 1/3;
+}
+.gl {
+  position: absolute;
+  inset: 0;
+}
+.board canvas,
+.scene canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.code {
+  align-self: start;
+  margin-top: 26px;
+  background: #fff;
+  border-radius: 24px;
+  padding: 18px;
+}
+#prog {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  min-height: 100px;
+  align-content: flex-start;
+}
+#prog button,
+.add button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  border-radius: 12px;
+  padding: 0 14px;
+  font-weight: 600;
+  font-size: 16px;
+  min-height: 46px;
+}
+#prog button {
+  color: #fff;
+  background: var(--ink);
+}
+#prog button.t {
+  background: var(--olive);
+}
+#prog button.now {
+  background: var(--lime);
+  color: var(--ink);
+}
+@media (hover: hover) {
+  #prog button:not(.now):hover {
+    text-decoration: line-through;
+  }
+  .add button:hover {
+    border-color: var(--ink);
+  }
+}
+.add {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding-top: 14px;
+  margin-top: 8px;
+  border-top: 1px solid var(--line);
+}
+.add button {
+  background: #fff;
+  border: 2px solid var(--line);
+}
+.run {
+  display: flex;
+  gap: 10px;
+  margin-top: 14px;
+}
+#go {
+  flex: 1;
+  background: var(--ink);
+  color: #fff;
+  border-radius: 14px;
+  font-weight: 800;
+  font-size: 19px;
+  min-height: 56px;
+}
+#reset {
+  padding: 0 18px;
+  font-weight: 600;
+}
+#msg {
+  margin-top: 12px;
+  font-weight: 600;
+  font-size: 16px;
+  line-height: 1.5;
+  min-height: 1.5em;
+}
+@media (max-width: 860px) {
+  .play {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .board {
+    grid-column: 1;
+    grid-row: auto;
+    height: min(92vw, 46vh);
+    margin-top: 12px;
+  }
+  .code {
+    margin-top: 12px;
+    padding: 14px;
+    border-radius: 20px;
+  }
+  #prog {
+    min-height: 46px;
+  }
+  .add,
+  #prog {
+    gap: 6px;
+  }
+  .add button,
+  #prog button {
+    padding: 0 9px;
+    font-size: 15px;
+    gap: 5px;
+    min-height: 44px;
+  }
+  .add button {
+    flex: 1;
+    justify-content: center;
+    white-space: nowrap;
+  }
+}

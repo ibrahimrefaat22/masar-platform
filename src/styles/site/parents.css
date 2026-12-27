@@ -1,0 +1,143 @@
+/* For parents: a question, and the phone shows how the answer arrives */
+.parents {
+  display: grid;
+  grid-template-columns: minmax(0, 6fr) minmax(0, 5fr);
+  gap: 0 40px;
+  align-items: center;
+}
+.parents .scene {
+  height: min(86vh, 760px);
+}
+main > #parents {
+  padding-block: clamp(40px, 5vw, 72px);
+}
+.parents > div > p {
+  margin-top: 14px;
+  font-size: 19px;
+  color: var(--mute);
+}
+.asks {
+  display: grid;
+  gap: 12px;
+  margin: 30px 0;
+}
+.asks li {
+  width: fit-content;
+  max-width: 100%;
+  border-radius: 26px;
+  border-end-start-radius: 6px;
+  background: var(--stone);
+  transition:
+    background 0.3s,
+    color 0.3s;
+}
+.asks li:nth-child(2) {
+  margin-inline-start: 36px;
+}
+.asks li:nth-child(3) {
+  margin-inline-start: 72px;
+}
+.asks li.on {
+  background: var(--ink);
+  color: #fff;
+}
+.asks button {
+  display: block;
+  min-height: 62px;
+  padding: 12px 28px;
+  font-weight: 800;
+  font-size: 22px;
+  line-height: 1.5;
+  text-align: start;
+}
+.asks li:not(.on):hover {
+  background: var(--line);
+}
+.asks li > div {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows 0.4s cubic-bezier(0.3, 1, 0.3, 1);
+}
+.asks li.on > div {
+  grid-template-rows: 1fr;
+}
+.asks li p {
+  overflow: hidden;
+  visibility: hidden;
+  max-width: 42ch;
+  padding-inline: 28px;
+  font-size: 18px;
+  color: #e6e6e6;
+  transition: visibility 0.4s;
+}
+.asks li.on p {
+  visibility: visible;
+}
+.asks li p::after {
+  content: '';
+  display: block;
+  height: 20px;
+}
+.asks li:not(.on) p {
+  width: 0;
+  min-width: 100%;
+}
+.flat .asks li > div {
+  grid-template-rows: 1fr;
+}
+.flat .asks li p {
+  visibility: visible;
+}
+.flat .asks li:not(.on) p {
+  color: var(--mute);
+}
+.flat .parents {
+  grid-template-columns: minmax(0, 1fr);
+}
+@media (max-width: 860px) {
+  .parents {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .parents .scene {
+    grid-row: 3;
+    height: min(100vw, 42svh);
+    margin-top: 4px;
+  }
+  .parents > div:last-child {
+    display: contents;
+  }
+  .parents h2 {
+    grid-row: 1;
+  }
+  .parents > div > p {
+    grid-row: 2;
+    margin-top: 8px;
+    font-size: 17px;
+  }
+  .asks {
+    grid-row: 4;
+    margin: 12px 0 24px;
+  }
+  .parents .btn {
+    grid-row: 5;
+    justify-self: start;
+  }
+  .asks li:nth-child(n) {
+    margin-inline-start: 0;
+  }
+  .asks li:nth-child(2) {
+    margin-inline-start: 16px;
+  }
+  .asks li:nth-child(3) {
+    margin-inline-start: 32px;
+  }
+  .asks button {
+    font-size: 19px;
+    min-height: 56px;
+    padding: 10px 22px;
+  }
+  .asks li p {
+    padding-inline: 22px;
+    font-size: 16px;
+  }
+}

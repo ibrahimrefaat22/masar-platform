@@ -1,0 +1,456 @@
+/* The lessons: each one is a sign beside the road, and the robot waits at the lesson that is open now */
+/* papers for a whole unit */
+.papers {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 12px;
+  margin-top: 44px;
+}
+.papers a {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  min-height: 88px;
+  padding: 16px 24px;
+  border-radius: 26px;
+  background: var(--stone);
+  transition:
+    background 0.2s,
+    color 0.2s;
+}
+.papers a:hover {
+  background: var(--ink);
+  color: #fff;
+}
+.papers .ic {
+  width: 34px;
+  height: 34px;
+  flex: none;
+}
+.papers b,
+.papers small {
+  display: block;
+}
+.papers b {
+  font-size: 19px;
+}
+.papers small {
+  font-size: 15px;
+}
+.papers li,
+.find li {
+  animation: rise 0.45s cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+}
+.scr > .wrap.wide {
+  max-width: 1400px;
+}
+.wide .hd {
+  margin-bottom: 22px;
+  align-items: end;
+}
+.wide .picks {
+  margin-bottom: 16px;
+}
+.chaps {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  width: fit-content;
+  max-width: 100%;
+  padding: 5px;
+  border-radius: 32px;
+  background: var(--stone);
+  font-weight: 600;
+}
+.chaps span {
+  padding-inline: 18px 10px;
+}
+.chaps button {
+  position: relative;
+  min-width: 54px;
+  height: 54px;
+  border-radius: 27px;
+  font-weight: 800;
+  font-size: 21px;
+  transition:
+    background 0.2s,
+    color 0.2s,
+    scale 0.2s cubic-bezier(0.3, 1.6, 0.5, 1);
+}
+.chaps button[aria-pressed='true'] {
+  background: var(--ink);
+  color: #fff;
+}
+.chaps button:active {
+  scale: 0.92;
+}
+.chaps .now-in::after {
+  content: '';
+  position: absolute;
+  bottom: 7px;
+  left: 50%;
+  translate: -50% 0;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--olive);
+}
+.chaps .now-in[aria-pressed='true']::after {
+  background: var(--lime);
+}
+.lane {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  row-gap: 56px;
+  margin-top: 44px;
+}
+.lane > li {
+  position: relative;
+  min-width: 0;
+  text-align: center;
+  animation: rise 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+}
+.lane > li:nth-child(2) {
+  animation-delay: 0.06s;
+}
+.lane > li:nth-child(3) {
+  animation-delay: 0.12s;
+}
+.lane > li:nth-child(n + 4) {
+  animation-delay: 0.18s;
+}
+/* from the back: the road, the post of the sign, the sign, the number */
+.face {
+  position: relative;
+  display: block;
+  padding: 0 18px 100px;
+  perspective: 1100px;
+}
+.face::before {
+  content: '';
+  position: absolute;
+  inset-inline: -1px;
+  bottom: 20px;
+  height: 44px;
+  background: repeating-linear-gradient(90deg, #8e8e8e 0 14px, transparent 14px 28px) 0 50%/100% 4px no-repeat
+    #1b1d19;
+}
+.lane > li:first-child .face::before {
+  border-start-start-radius: 22px;
+  border-end-start-radius: 22px;
+}
+.lane > li:last-child .face::before {
+  border-start-end-radius: 22px;
+  border-end-end-radius: 22px;
+}
+.face::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  bottom: 64px;
+  translate: -50% 0;
+  width: 12px;
+  height: 42px;
+  background: #34382f;
+}
+.pic {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  max-width: 400px;
+  margin-inline: auto;
+  aspect-ratio: 16/9;
+  border-radius: 14px;
+  border: 7px solid #1b1d19;
+  background: var(--stone);
+  overflow: hidden;
+  box-shadow: 0 14px 30px rgb(10 25 0/0.16);
+  transition:
+    transform 0.45s cubic-bezier(0.3, 1.3, 0.4, 1),
+    box-shadow 0.3s;
+  transform: rotateY(9deg);
+  font-weight: 600;
+  color: var(--mute);
+}
+.lane > li:nth-child(even) .pic {
+  transform: rotateY(-9deg);
+}
+.pic img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  animation: arrive 0.5s both;
+}
+@keyframes arrive {
+  from {
+    opacity: 0;
+  }
+}
+.pic.none {
+  border-style: dashed;
+  border-color: var(--line);
+  box-shadow: none;
+}
+.num {
+  position: absolute;
+  z-index: 2;
+  left: 50%;
+  bottom: 4px;
+  translate: -50% 0;
+  display: grid;
+  place-items: center;
+  width: 76px;
+  height: 76px;
+  border-radius: 50%;
+  background: #fff;
+  border: 7px solid #1b1d19;
+  font-weight: 800;
+  font-size: 19px;
+  transition:
+    scale 0.3s cubic-bezier(0.3, 1.6, 0.5, 1),
+    background 0.2s;
+}
+.lane .on .num,
+.face:hover .num,
+.face:focus-visible .num {
+  background: var(--lime);
+}
+.face:hover .num {
+  scale: 1.08;
+}
+.lane .face:hover .pic,
+.lane .face:focus-visible .pic {
+  transform: translateY(-8px);
+  box-shadow: 0 24px 44px rgb(10 25 0/0.24);
+}
+.bot {
+  position: absolute;
+  z-index: 2;
+  left: calc(50% + 52px);
+  bottom: 34px;
+  width: 66px;
+  height: auto;
+}
+[lang='en'] .bot {
+  left: auto;
+  right: calc(50% + 52px);
+  scale: -1 1;
+}
+.hang {
+  position: absolute;
+  z-index: 3;
+  top: 0;
+  inset-inline: 18px;
+  max-width: 400px;
+  margin-inline: auto;
+  aspect-ratio: 16/9;
+  pointer-events: none;
+}
+.begin {
+  position: absolute;
+  bottom: -20px;
+  inset-inline-end: 14px;
+  pointer-events: auto;
+  border: 4px solid var(--paper);
+  display: grid;
+  place-items: center;
+  width: 62px;
+  height: 62px;
+  border-radius: 50%;
+  background: var(--ink);
+  color: #fff;
+  transition:
+    background 0.2s,
+    color 0.2s,
+    scale 0.3s cubic-bezier(0.3, 1.6, 0.5, 1);
+}
+.begin:hover,
+.begin:focus-visible {
+  background: var(--lime);
+  color: var(--ink);
+  scale: 1.1;
+}
+.begin .ic {
+  width: 26px;
+  height: 26px;
+}
+.told-of {
+  max-width: 400px;
+  margin: 12px auto 0;
+  padding-inline: 18px;
+}
+.told-of b {
+  display: block;
+  font-size: 19px;
+  line-height: 1.5;
+}
+.told-of small {
+  display: block;
+  font-size: 15px;
+  color: var(--mute);
+}
+.far {
+  display: block;
+  height: 6px;
+  margin: 10px auto 0;
+  max-width: 220px;
+  border-radius: 3px;
+  background: var(--stone);
+  overflow: hidden;
+}
+.far u {
+  display: block;
+  height: 100%;
+  background: #5e9e1a;
+  transform-origin: right;
+}
+[lang='en'] .far u {
+  transform-origin: left;
+}
+.got {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 4px 18px;
+  margin-top: 8px;
+  font-size: 15px;
+  font-weight: 600;
+}
+.got li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.got .ic {
+  width: 18px;
+  height: 18px;
+  color: var(--olive);
+  stroke-width: 3;
+}
+.got .miss {
+  font-weight: 400;
+  color: var(--mute);
+}
+@media (max-width: 860px) {
+  .chaps {
+    width: 100%;
+    border-radius: 24px;
+  }
+  .chaps span {
+    width: 100%;
+    padding: 4px 14px;
+  }
+  .chaps button {
+    flex: 1 0 46px;
+    min-width: 46px;
+    height: 48px;
+  }
+}
+@media (max-width: 620px) {
+  /* on a phone the road goes down the side */
+  .lane {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: 0;
+    margin-top: 28px;
+  }
+  .lane > li {
+    padding-bottom: 36px;
+    text-align: start;
+  }
+  .lane > li::before {
+    content: '';
+    position: absolute;
+    inset-block: 0;
+    inset-inline-start: 7px;
+    width: 30px;
+    background: repeating-linear-gradient(#8e8e8e 0 14px, transparent 14px 28px) 50% 0/4px 100% no-repeat
+      #1b1d19;
+  }
+  .lane > li:first-child::before {
+    border-radius: 15px 15px 0 0;
+  }
+  .lane > li:last-child::before {
+    border-radius: 0 0 15px 15px;
+  }
+  .lane > li:only-child::before {
+    border-radius: 15px;
+  }
+  .face {
+    padding: 0;
+    padding-inline-start: 60px;
+  }
+  .face::before {
+    display: none;
+  }
+  .face::after {
+    left: auto;
+    inset-inline-start: 36px;
+    top: 50%;
+    bottom: auto;
+    translate: 0 -50%;
+    width: 30px;
+    height: 10px;
+  }
+  .pic,
+  .lane > li:nth-child(even) .pic {
+    max-width: none;
+    transform: none;
+  }
+  .num {
+    left: auto;
+    inset-inline-start: -6px;
+    top: 50%;
+    bottom: auto;
+    translate: 0 -50%;
+    width: 56px;
+    height: 56px;
+    border-width: 5px;
+    font-size: 15px;
+  }
+  .bot,
+  [lang='en'] .bot {
+    left: auto;
+    right: auto;
+    inset-inline-start: 0;
+    bottom: auto;
+    top: calc(50% + 34px);
+    width: 44px;
+  }
+  .hang {
+    inset-inline: 60px 0;
+    max-width: none;
+  }
+  .begin {
+    width: 58px;
+    height: 58px;
+    bottom: 16px;
+  }
+  .told-of {
+    max-width: none;
+    margin-top: 10px;
+    padding-inline: 60px 0;
+  }
+  .far {
+    margin-inline: 0;
+  }
+  .got {
+    justify-content: flex-start;
+  }
+}
+.chaps .lacks::after {
+  content: '';
+  position: absolute;
+  bottom: 7px;
+  left: 50%;
+  translate: -50% 0;
+  width: 16px;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--mute);
+}
+.chaps .lacks[aria-pressed='true']::after {
+  background: #fff;
+}

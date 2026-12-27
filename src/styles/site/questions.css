@@ -1,0 +1,70 @@
+/* The common questions */
+.faq {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  gap: 32px 56px;
+}
+.faq > div > p {
+  margin: 14px 0 12px;
+  color: var(--mute);
+  font-size: 19px;
+}
+.faq details {
+  border-bottom: 2px solid var(--line);
+  interpolate-size: allow-keywords;
+}
+.faq details::details-content {
+  height: 0;
+  overflow: clip;
+  transition:
+    height 0.35s cubic-bezier(0.3, 1, 0.3, 1),
+    content-visibility 0.35s allow-discrete;
+}
+.faq details[open]::details-content {
+  height: auto;
+}
+.faq summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: 72px;
+  padding: 12px 0;
+  font-weight: 800;
+  font-size: 20px;
+  line-height: 1.5;
+  cursor: pointer;
+  list-style: none;
+}
+.faq summary::-webkit-details-marker {
+  display: none;
+}
+.faq summary svg {
+  transition: rotate 0.35s;
+}
+.faq details[open] summary svg {
+  rotate: 45deg;
+}
+.faq details p {
+  padding-bottom: 22px;
+  max-width: 60ch;
+  font-size: 18px;
+}
+@media (max-width: 860px) {
+  .faq {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .faq summary {
+    font-size: 18px;
+    min-height: 64px;
+  }
+}
+/* every question, by topic */
+.topics {
+  display: grid;
+  gap: 44px;
+}
+main > section .topics h2 {
+  font-size: 26px;
+  margin-bottom: 4px;
+}

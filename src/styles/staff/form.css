@@ -1,0 +1,201 @@
+/* Fields, choices, uploads and the versions of a file */
+.app input {
+  font: inherit;
+  font-size: 17px;
+  width: 100%;
+  min-height: 52px;
+  border: 2px solid var(--line);
+  border-radius: 16px;
+  padding: 0 16px;
+  background: #fff;
+  color: var(--ink);
+}
+.app input:focus {
+  outline: 0;
+  border-color: var(--ink);
+}
+.side {
+  position: sticky;
+  top: 96px;
+  background: var(--stone);
+  border-radius: 30px;
+  padding: 28px;
+}
+.side h3 {
+  margin-top: 26px;
+}
+.side .btn.line {
+  margin-top: 12px;
+  width: 100%;
+}
+.side .mute {
+  margin-top: 16px !important;
+}
+.drop {
+  width: 100%;
+  margin-top: 16px !important;
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  padding: 34px 16px;
+  border-radius: 22px;
+  background: #fff;
+  border: 2px dashed #8b938e;
+}
+.drop .ic {
+  width: 34px;
+  height: 34px;
+}
+.drop:hover {
+  border-color: var(--ink);
+}
+.drop b {
+  font-size: 18px;
+}
+.drop span {
+  color: var(--mute);
+}
+.ver li {
+  padding-block: 14px;
+  border-bottom: 1px solid var(--line);
+}
+.ver li:last-child {
+  border: 0;
+  padding-bottom: 0;
+}
+.ver b,
+.ver span {
+  display: block;
+}
+@media (max-width: 860px) {
+  .side {
+    position: static;
+    padding: 22px;
+  }
+}
+.form {
+  display: grid;
+  gap: 14px;
+  margin-top: 16px;
+}
+.form label,
+.form legend {
+  font-weight: 600;
+  font-size: 15px;
+}
+.app .form :is(input, select, textarea) {
+  display: block;
+  margin-top: 4px;
+  min-height: 50px;
+}
+.app :is(select, textarea) {
+  font: inherit;
+  width: 100%;
+  border: 2px solid var(--line);
+  border-radius: 16px;
+  padding: 10px 16px;
+  background: #fff;
+  color: var(--ink);
+}
+.app :is(select, textarea):focus {
+  outline: 0;
+  border-color: var(--ink);
+}
+.pair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  align-items: end;
+}
+.form fieldset {
+  border: 0;
+  padding: 0;
+  margin: 0;
+}
+.app .form .tick {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+}
+.app .form .tick input {
+  width: 24px;
+  height: 24px;
+  min-height: 0;
+  margin: 0;
+  accent-color: var(--olive);
+  flex: none;
+}
+.check {
+  margin-top: 16px;
+  background: #fff;
+  border-radius: 22px;
+  padding: 18px;
+}
+.side .check h3 {
+  margin: 0;
+}
+.thumbs {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
+  gap: 8px;
+  margin-top: 12px;
+  max-height: 340px;
+  overflow: auto;
+}
+.thumbs img {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16/9;
+  object-fit: cover;
+  border-radius: 8px;
+  display: block;
+  box-shadow: 0 0 0 1px var(--line);
+}
+.thumbs span {
+  font-size: 13px;
+  font-weight: 600;
+}
+.check a {
+  text-decoration: underline;
+  font-weight: 600;
+}
+.side .ver .btn.line {
+  width: auto;
+  margin: 0;
+}
+.side .ver .row {
+  margin-top: 8px;
+}
+.side details {
+  margin-top: 24px;
+  border-top: 1px solid var(--line);
+  padding-top: 14px;
+}
+.side summary {
+  cursor: pointer;
+  font-weight: 600;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+}
+@media (max-width: 860px) {
+  .side {
+    scroll-margin-top: 124px;
+  }
+}
+.app .tick {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+  font-weight: 600;
+}
+.app .tick input {
+  width: 24px;
+  height: 24px;
+  min-height: 0;
+  margin: 0;
+  accent-color: var(--olive);
+  flex: none;
+}

@@ -1,0 +1,148 @@
+/* The first screen: the letters build the name, the words wait for it, and the light of the road grows from the floor */
+main > #open {
+  position: relative;
+  height: 100vh;
+  height: 100svh;
+  min-height: 600px;
+  padding: 0;
+  overflow: hidden;
+  background: #e6eddf;
+}
+@media (pointer: coarse) {
+  /* here the page finishes a swipe itself (Opening.tsx). The snap of the browser would pull it back */
+  html:has(body.on-open) {
+    scroll-snap-type: none;
+  }
+}
+#open canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.dawn {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+  background: radial-gradient(
+    ellipse 130% 150% at 32% 108%,
+    var(--paper) calc(var(--p, 0) * 190% - 45%),
+    rgb(253 253 252/0.55) calc(var(--p, 0) * 190% - 24%),
+    rgb(253 253 252/0.12) calc(var(--p, 0) * 190% - 10%),
+    transparent calc(var(--p, 0) * 190%)
+  );
+}
+/* physical sides on purpose: the scene is the same in both languages */
+.hello {
+  position: absolute;
+  z-index: 2;
+  right: 5vw;
+  top: 50%;
+  translate: 0 -52%;
+  width: min(560px, 40vw);
+}
+.hello h1 {
+  font-size: clamp(42px, 5vw, 76px);
+  line-height: 1.22;
+  letter-spacing: -0.02em;
+}
+[lang='en'] .hello h1 {
+  font-size: clamp(36px, 4.2vw, 62px);
+  line-height: 1.1;
+}
+.hello p {
+  margin-top: 16px;
+  max-width: 40ch;
+  font-size: 19px;
+  color: #333;
+}
+.calls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 26px;
+}
+.calls > * {
+  display: inline-flex;
+  align-items: center;
+  min-height: 54px;
+  border-radius: 999px;
+  padding: 0 26px;
+  font-weight: 600;
+}
+.calls .go {
+  background: var(--ink);
+  color: #fff;
+}
+.calls .ask {
+  border: 2px solid currentColor;
+}
+#open:not(.told) .hello {
+  opacity: 0;
+  pointer-events: none;
+}
+.told .hello p,
+.told .calls {
+  animation: hello 0.8s 0.6s cubic-bezier(0.2, 0.9, 0.2, 1) both;
+}
+.told .calls {
+  animation-delay: 0.75s;
+}
+@keyframes hello {
+  from {
+    opacity: 0;
+    translate: 0 36px;
+  }
+}
+.told .hello .w {
+  animation: word 0.75s calc(var(--i) * 0.13s) cubic-bezier(0.2, 1.5, 0.4, 1) both;
+}
+@keyframes word {
+  from {
+    opacity: 0;
+    transform: translateY(-60px) rotate(-10deg) scale(0.7);
+  }
+}
+@media (max-width: 860px) {
+  .hello {
+    left: 20px;
+    right: 20px;
+    top: 88px;
+    translate: 0;
+    width: auto;
+  }
+  .hello h1,
+  [lang='en'] .hello h1 {
+    font-size: clamp(33px, 9.6vw, 46px);
+  }
+  .hello p {
+    margin-top: 8px;
+    font-size: 16px;
+  }
+  .calls {
+    margin-top: 14px;
+  }
+  .calls .ask {
+    display: none;
+  }
+  .calls > * {
+    min-height: 48px;
+    padding: 0 20px;
+    font-size: 16px;
+  }
+}
+.flat main > #open {
+  height: auto;
+  min-height: 0;
+  padding: 120px 0 60px;
+}
+.flat #open .hello {
+  position: static;
+  translate: 0;
+  width: auto;
+  max-width: 1240px;
+  margin-inline: auto;
+  padding-inline: clamp(16px, 4vw, 40px);
+  opacity: 1;
+}

@@ -1,0 +1,346 @@
+/* Accounts: badges on a rail */
+.rack {
+  position: relative;
+  margin-top: 30px;
+}
+.rack canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 1;
+  pointer-events: none;
+}
+.flat .rack canvas {
+  display: none;
+}
+.rack ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+  gap: 0 28px;
+}
+.badge {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  padding: 30px 16px 18px;
+  border: 2px solid var(--ink);
+  border-radius: 22px;
+  background: #fff;
+  text-align: start;
+}
+.badge::before {
+  content: '';
+  position: absolute;
+  top: 11px;
+  left: 50%;
+  width: 58px;
+  height: 10px;
+  translate: -50% 0;
+  border-radius: 9px;
+  background: var(--stone);
+  box-shadow: inset 0 0 0 2px var(--ink);
+}
+.rack li {
+  position: relative;
+  display: flex;
+  padding: 86px 0 34px;
+}
+.rack li::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  inset-inline: -14px;
+  height: 9px;
+  background: #34382f;
+}
+.rack .badge {
+  flex: 1;
+  min-width: 0;
+  transform-origin: 50% -80px;
+}
+.rack .badge::after {
+  content: '';
+  position: absolute;
+  z-index: 1;
+  bottom: calc(100% - 18px);
+  left: 50%;
+  width: 24px;
+  height: 97px;
+  translate: -50% 0;
+  border-radius: 0 0 6px 6px;
+  background: linear-gradient(var(--olive) 79px, #8b938e 79px 83px, #34382f 83px);
+}
+.rack .on .badge {
+  animation: sway 1.1s ease-in-out;
+}
+@keyframes sway {
+  25% {
+    rotate: 1.6deg;
+  }
+  60% {
+    rotate: -1.1deg;
+  }
+  85% {
+    rotate: 0.5deg;
+  }
+}
+.badge .open {
+  display: block;
+  width: 100%;
+  padding: 0;
+  text-align: start;
+  cursor: pointer;
+}
+.badge .open:focus-visible {
+  outline: 3px solid var(--ink);
+  outline-offset: 4px;
+  border-radius: 14px;
+}
+.mug {
+  position: relative;
+  height: 196px;
+  border-radius: 14px;
+  overflow: hidden;
+}
+.mug .o {
+  position: absolute;
+  inset: 6px 0 0;
+}
+.mug .slot {
+  position: absolute;
+  inset: 0;
+}
+.mug em {
+  position: absolute;
+  z-index: 2;
+  inset-inline-start: 12px;
+  top: 12px;
+  padding: 2px 14px;
+  border-radius: 8px;
+  background: var(--ink);
+  color: #fff;
+  font-style: normal;
+  font-weight: 700;
+  rotate: -4deg;
+}
+.badge b {
+  display: block;
+  margin-top: 14px;
+  font-size: 23px;
+  font-weight: 800;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+.badge > span {
+  font-weight: 600;
+}
+.badge > bdi {
+  color: var(--mute);
+  direction: ltr;
+  text-align: start;
+  unicode-bidi: plaintext;
+}
+[lang='ar'] .badge > bdi {
+  text-align: right;
+}
+.badge > p {
+  margin-top: 6px;
+  font-size: 15px;
+  line-height: 1.6;
+  color: var(--mute);
+}
+.asleep .badge {
+  background: var(--paper);
+  border-color: #8b938e;
+}
+.asleep .badge b {
+  color: var(--mute);
+}
+.issue .inside {
+  grid-template-columns: minmax(0, 4fr) minmax(0, 7fr);
+}
+.issue .badge {
+  position: sticky;
+  top: 0;
+  margin-top: 6px;
+}
+.issue .mug {
+  height: 260px;
+}
+.issue label,
+.issue legend {
+  font-weight: 600;
+  font-size: 15px;
+}
+.issue fieldset {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+}
+.app .issue label > input:not([type='radio'], [type='checkbox']) {
+  display: block;
+  margin-top: 4px;
+}
+.ranks {
+  display: grid;
+  gap: 8px;
+  margin-top: 6px;
+}
+.ranks label {
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr);
+  gap: 0 12px;
+  align-items: center;
+  padding: 11px 16px;
+  border: 2px solid var(--line);
+  border-radius: 16px;
+  cursor: pointer;
+}
+.ranks label:has(:checked) {
+  border-color: var(--ink);
+  background: var(--stone);
+}
+.ranks label:focus-within {
+  outline: 3px solid var(--ink);
+  outline-offset: 2px;
+}
+.app .ranks input {
+  grid-row: 1/3;
+  width: 22px;
+  height: 22px;
+  min-height: 0;
+  margin: 0;
+  accent-color: var(--olive);
+  outline: 0;
+}
+.ranks b {
+  font-size: 17px;
+}
+.ranks span {
+  font-weight: 400;
+  color: var(--mute);
+  line-height: 1.5;
+}
+.ticks {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 2px 16px;
+  margin-top: 4px;
+}
+.passrow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 10px;
+}
+.passrow label {
+  flex: 1 1 220px;
+}
+.passrow .move,
+.passrow .btn {
+  min-height: 52px;
+  flex: none;
+}
+.passrow .move {
+  width: 52px;
+  height: 52px;
+}
+.app .passrow input {
+  font-family: 'IBM Plex Mono', monospace;
+}
+.handover dl {
+  margin: 16px 0 0;
+}
+.handover dl div {
+  display: flex;
+  gap: 16px;
+  align-items: baseline;
+  padding: 12px 0;
+  border-top: 1px solid var(--line);
+}
+.handover dt {
+  flex: 0 0 84px;
+  color: var(--mute);
+  font-weight: 600;
+}
+.handover dd {
+  margin: 0;
+  font-family: 'IBM Plex Mono', monospace;
+  font-weight: 600;
+  font-size: 18px;
+  overflow-wrap: anywhere;
+  user-select: all;
+}
+@media (max-width: 860px) {
+  .issue .inside {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .issue .badge {
+    display: none;
+  }
+}
+@media (max-width: 620px) {
+  .rack ul {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+  }
+  .rack li {
+    padding: 0;
+  }
+  .rack li::before {
+    display: none;
+  }
+  .rack .badge {
+    padding: 14px;
+    padding-inline-start: 128px;
+    min-height: 142px;
+  }
+  .badge::before,
+  .rack .badge::after {
+    display: none;
+  }
+  .rack .mug {
+    position: absolute;
+    inset-inline-start: 14px;
+    top: 14px;
+    width: 100px;
+    height: 112px;
+  }
+  .rack .mug em {
+    inset-inline-start: 6px;
+    top: 6px;
+    padding: 1px 8px;
+    font-size: 13px;
+  }
+  .rack .badge .open {
+    min-height: 44px;
+  }
+  .rack .badge b {
+    margin: 0;
+    font-size: 20px;
+    line-height: 44px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .rack .badge > span {
+    line-height: 1.4;
+  }
+  .rack .sill {
+    padding-top: 8px;
+  }
+  .passrow .btn {
+    flex: 1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .rack .on .badge {
+    animation: none;
+  }
+}
+/* the word on a shutter or a stopped badge is a picture: the switch beside it says the same to a screen reader */
+[data-word]::after {
+  content: attr(data-word);
+}
