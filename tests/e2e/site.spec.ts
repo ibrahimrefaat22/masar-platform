@@ -27,7 +27,7 @@ test('a visitor on a phone gets from the home page to a WhatsApp message', async
   await page.locator('.sh.on').getByRole('link', { name: 'صفحة الكورس' }).click();
   await expect(page.getByRole('heading', { level: 1, name: 'روبوتكس' })).toBeVisible();
   await expect(page.locator('.facts')).toContainText('سعر الشهر');
-  await page.getByRole('button', { name: 'اسأل على واتساب' }).click();
+  await page.locator('.cv').getByRole('button', { name: 'اسأل على واتساب' }).click();
   await expect(page.locator('.bubble')).toContainText('كورس روبوتكس');
   expect(seen).toEqual([]);
 });
@@ -37,6 +37,7 @@ for (const path of [
   '/about',
   '/courses',
   '/courses/bac2',
+  '/courses/scratch',
   '/baccalaureate',
   '/parents',
   '/faq',
@@ -64,9 +65,9 @@ test('without 3D the words, the courses and WhatsApp still work', async ({ page 
   await expect(page.getByRole('button', { name: 'ابدأ الطريق' })).toBeHidden();
   await page.locator('header').getByRole('button', { name: 'واتساب' }).click();
   await expect(page.getByRole('dialog')).toBeVisible();
+  await expect(page.locator('#play')).toBeHidden();
   await page.goto('/courses');
   await expect(page.locator('.sh').first()).toBeVisible();
-  await expect(page.locator('#play')).toBeHidden();
 });
 
 test('reduced motion shows the station at once', async ({ page }) => {
@@ -79,7 +80,7 @@ test('reduced motion shows the station at once', async ({ page }) => {
 
 test('the visitor programs the robot', async ({ page }) => {
   test.slow(); // GitHub draws 3D without a graphics card
-  await page.goto('/courses');
+  await page.goto('/');
   await page.locator('#play').scrollIntoViewIfNeeded();
   await page.locator('.board canvas').waitFor();
   await page.locator('.add').getByRole('button', { name: 'قدّام' }).click();
@@ -89,7 +90,7 @@ test('the visitor programs the robot', async ({ page }) => {
 
 test('preview pictures are open and an unknown course says so', async ({ page }) => {
   await page.goto('/courses/python');
-  const picture = page.locator('.strip img').first();
+  const picture = page.locator('.deck .p0');
   await picture.scrollIntoViewIfNeeded();
   await expect.poll(() => picture.evaluate((i: HTMLImageElement) => i.naturalWidth)).toBe(1920);
   await page.goto('/courses/nothing');
@@ -97,6 +98,36 @@ test('preview pictures are open and an unknown course says so', async ({ page })
   await page.getByRole('link', { name: 'شوف الكورسات' }).click();
   await expect(page.locator('#courses')).toBeInViewport();
   await expect(page).toHaveURL(/\/courses$/);
+});
+
+test('a course page shows its price first, and ends with the message and the way to other courses', async ({
+  page,
+}) => {
+  const seen = problems(page);
+  for (const [width, height] of [
+    [375, 700],
+    [1280, 640],
+  ] as const) {
+    await page.setViewportSize({ width, height });
+    await page.goto('/courses/bac2');
+    await expect(page.locator('.cv .facts')).toBeInViewport({ ratio: 1 });
+    await expect(page.locator('.cv .facts')).toContainText('100 جنيه');
+  }
+  await expect(page.locator('#covers li')).toHaveCount(7);
+  await expect(page.locator('#play')).toHaveCount(0);
+  await page.locator('#start').getByRole('button', { name: 'اسأل على واتساب' }).click();
+  await expect(page.getByRole('dialog')).toContainText('بكالوريا: تانية ثانوي');
+  await page.keyboard.press('Escape');
+  const others = page.locator('.others a');
+  await expect(others).toHaveCount(3);
+  await expect(others.first()).toContainText('بكالوريا: أولى ثانوي');
+  await others.first().click();
+  await expect(page.getByRole('heading', { level: 1, name: 'بكالوريا: أولى ثانوي' })).toBeInViewport();
+  await expect(page.locator('#covers li')).toHaveCount(13);
+  // the young ones try the robot game on the page of their course
+  await page.goto('/courses/scratch');
+  await expect(page.locator('#play')).toHaveCount(1);
+  expect(seen).toEqual([]);
 });
 
 test('the 3D starts when the page opens part of the way down', async ({ page }) => {

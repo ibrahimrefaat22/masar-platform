@@ -56,6 +56,7 @@ for (const lang of ['ar', 'en'])
         '/about',
         '/courses',
         '/courses/bac2',
+        '/courses/scratch',
         '/baccalaureate',
         '/parents',
         '/faq',

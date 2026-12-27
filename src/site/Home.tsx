@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import { useLoad } from '../api.ts';
 import { useLanguage } from '../i18n.tsx';
 import { loadCourses } from './catalog.ts';
+import { Game } from './Game.tsx';
 import { Hero } from './Hero.tsx';
 import { Inside } from './Inside.tsx';
 import { Opening } from './Opening.tsx';
@@ -24,6 +25,7 @@ export function Home() {
       <Who />
       <Hero courses={courses} />
       <Inside courses={courses} />
+      <Game />
       <Parents />
       <Questions topic="first" />
       <Start />

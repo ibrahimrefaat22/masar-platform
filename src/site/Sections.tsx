@@ -275,7 +275,7 @@ const BEGIN: { title: Words; text: Words }[] = [
 ];
 
 /** The last part of every page. `plain` leaves out the button, where the page has its own. */
-export function Start({ plain = false }: { plain?: boolean }) {
+export function Start({ plain = false, course }: { plain?: boolean; course?: string }) {
   const { t } = useLanguage();
   return (
     <section id="start">
@@ -289,7 +289,11 @@ export function Start({ plain = false }: { plain?: boolean }) {
             </li>
           ))}
         </ol>
-        {!plain && <WhatsApp className="go">{t('اسأل على واتساب', 'Ask on WhatsApp')}</WhatsApp>}
+        {!plain && (
+          <WhatsApp className="go" course={course}>
+            {t('اسأل على واتساب', 'Ask on WhatsApp')}
+          </WhatsApp>
+        )}
       </div>
     </section>
   );

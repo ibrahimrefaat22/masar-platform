@@ -33,6 +33,15 @@ export const lookOf = (c: Pick<Course, 'id' | 'type'>) => KNOWN[c.id] ?? BY_TYPE
 export const suits = (c: Course, age: number | null, type: CourseType | 'all') =>
   (type === 'all' || c.type === type) && (age === null || (age >= c.from && age <= c.to));
 
+/** The three courses nearest in age. Those of the same type come first. */
+export const near = (courses: Course[], to: Course) => {
+  const gap = (c: Course) => Math.abs(c.from - to.from) + (c.type === to.type ? 0 : 3);
+  return courses
+    .filter((c) => c.id !== to.id)
+    .sort((a, b) => gap(a) - gap(b))
+    .slice(0, 3);
+};
+
 /** The grade alone, from the name of a Baccalaureate course: "Baccalaureate: first secondary" gives "First secondary". */
 export const shortName = (name: string) => {
   const s = name.split(':').pop()!.trim();

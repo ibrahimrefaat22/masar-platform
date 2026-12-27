@@ -2,7 +2,7 @@ import { Link } from 'react-router';
 import { useLanguage, type Words } from '../i18n.tsx';
 import { Icon, WhatsApp } from '../parts.tsx';
 
-type Topic = 'first' | 'courses' | 'bac' | 'parents';
+type Topic = 'first' | 'courses' | 'join' | 'bac' | 'parents';
 interface Question {
   in: Topic[];
   ask: Words;
@@ -12,7 +12,7 @@ interface Question {
 // Only answers that are already decided. More are added when the owner sends them.
 const QUESTIONS: Question[] = [
   {
-    in: ['first', 'courses'],
+    in: ['first', 'courses', 'join'],
     ask: ['الكورسات أونلاين ولا في الأكاديمية؟', 'Are the courses online or at the academy?'],
     answer: [
       'الاتنين. أونلاين لايف مع المهندس، أو حضور في الأكاديمية.',
@@ -20,7 +20,7 @@ const QUESTIONS: Question[] = [
     ],
   },
   {
-    in: ['first', 'courses'],
+    in: ['first', 'courses', 'join'],
     ask: ['أعرف الليفل المناسب إزاي؟', 'How do I know the right level?'],
     answer: [
       'اختار السن ونوع الكورس، وابعتلنا على واتساب. الأكاديمية تقولك الليفل المناسب.',
@@ -44,7 +44,7 @@ const QUESTIONS: Question[] = [
     ],
   },
   {
-    in: ['courses'],
+    in: ['courses', 'join'],
     ask: ['السيشن مدتها قد إيه؟', 'How long is a session?'],
     answer: ['ساعتين، أونلاين أو في الأكاديمية.', 'Two hours, online or at the academy.'],
   },
@@ -67,7 +67,7 @@ const QUESTIONS: Question[] = [
     answer: ['السعرين مكتوبين في صفحة كل كورس.', 'Both prices are on the page of each course.'],
   },
   {
-    in: ['parents', 'bac'],
+    in: ['parents', 'bac', 'join'],
     ask: ['الواجب بيوصل إزاي؟', 'How does homework arrive?'],
     answer: [
       'على واتساب بعد السيشن. والمهندس يصحّحه، ويكتب درجة وتعليق قصير.',
@@ -87,6 +87,7 @@ const QUESTIONS: Question[] = [
 const TITLES: Record<Topic, Words> = {
   first: ['أسئلة بتتسأل كتير', 'Common questions'],
   courses: ['عن الكورسات', 'About the courses'],
+  join: ['قبل ما تشترك', 'Before you join'],
   bac: ['عن البكالوريا', 'About the Baccalaureate'],
   parents: ['لأولياء الأمور', 'For parents'],
 };

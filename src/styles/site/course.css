@@ -1,9 +1,7 @@
 /* The page of one course */
-.slot {
-  position: relative;
-}
 .flat .slot,
-.flat .years .o {
+.flat .years .o,
+.flat .others .o {
   display: none;
 }
 .slot {
@@ -22,13 +20,10 @@
   min-height: min(76vh, 640px);
   padding-top: 84px;
 }
-.cv h1 {
-  font-size: clamp(44px, 6.4vw, 92px);
-}
 .cv p {
   font-size: 20px;
   max-width: 34ch;
-  margin: 12px 0 28px;
+  margin: 20px 0 28px;
 }
 .cv .slot {
   align-self: stretch;
@@ -56,14 +51,77 @@
   font-size: 18px;
   font-weight: 600;
 }
-.s-course .wrap > h2 {
-  margin-top: 64px;
+/* the public page: the prices are in the first screen, under the name */
+main > section.cv:first-child:not(#open) {
+  padding: 96px 0 36px;
 }
-.strip {
+main > .cv .wrap {
+  min-height: min(calc(100svh - 132px), 720px);
+  grid-template-rows: 1fr auto;
+  padding-top: 0;
+  gap: 20px 32px;
+}
+.cv dl.facts {
+  grid-column: 1/-1;
+}
+.cv .facts dt {
+  color: inherit;
+}
+#covers .road {
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+}
+#covers .road b {
+  padding-inline: 10px;
+}
+/* the nearest courses */
+main > #others {
+  padding-top: 0;
+}
+.ohead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px 32px;
+}
+.others {
+  position: relative;
+  margin-top: 28px;
+}
+.others canvas {
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.others ul {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 16px;
-  margin-top: 20px;
+  gap: 12px;
+}
+.others li {
+  overflow: hidden;
+  border-radius: 30px;
+}
+.others a {
+  display: block;
+  height: 100%;
+  padding: 8px 28px 28px;
+}
+.others a:focus-visible {
+  outline: 3px solid currentColor;
+  outline-offset: -8px;
+  border-radius: 26px;
+}
+.others .o {
+  height: 220px;
+  margin-inline: -28px;
+}
+.others h3 {
+  font-size: 26px;
+  line-height: 1.35;
 }
 @media (max-width: 860px) {
   .cv .wrap {
@@ -87,28 +145,43 @@
   .facts dd {
     font-size: 38px;
   }
-  .strip {
-    display: flex;
-    overflow-x: auto;
-    scroll-snap-type: x mandatory;
-    margin-inline: -16px;
-    padding-inline: 16px;
-    scroll-padding: 16px;
+  main > section.cv:first-child:not(#open) {
+    padding: 76px 0 24px;
   }
-  .strip img {
-    flex: 0 0 86%;
-    scroll-snap-align: start;
+  main > .cv .wrap {
+    min-height: 0;
+    grid-template-rows: none;
+    gap: 0;
+    padding-bottom: 0;
   }
-}
-.strip img {
-  width: 100%;
-  height: auto;
-  aspect-ratio: 16/9;
-  object-fit: cover;
-  border-radius: 18px;
-  box-shadow: 0 0 0 2px var(--line);
-}
-.strip:focus-visible {
-  outline: 3px solid var(--ink);
-  outline-offset: 4px;
+  main > .cv .slot {
+    min-height: min(23svh, 220px);
+  }
+  #covers .road {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  #covers .road li {
+    min-height: 84px;
+  }
+  .others ul {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+  }
+  .others a {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 118px;
+    align-content: center;
+    min-height: 124px;
+    padding: 12px 22px;
+  }
+  .others .o {
+    grid-column: 2;
+    grid-row: 1/3;
+    height: 100px;
+    margin: 0 0 0 -10px;
+  }
+  .others h3 {
+    align-self: end;
+    font-size: 21px;
+  }
 }

@@ -7,7 +7,6 @@ import { useScene } from '../scene.ts';
 import type { Phone } from '../scenes/phone.js';
 import { loadCourses, lookOf, shortName } from './catalog.ts';
 import { Courses } from './Courses.tsx';
-import { Game } from './Game.tsx';
 import { Details } from './Header.tsx';
 import { Inside } from './Inside.tsx';
 import { Parents } from './Parents.tsx';
@@ -82,7 +81,6 @@ export function CoursesPage() {
       {(courses) => (
         <>
           <Courses courses={courses} />
-          <Game />
           <Start />
         </>
       )}

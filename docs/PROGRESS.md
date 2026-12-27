@@ -29,6 +29,7 @@ The working list. Update it with every commit. Resume from the first step that i
 | 23 | The road in one screen (DEC-101) | Buttons, arrows, keys and a swipe move the robot, and the page scrolls past it. Each stop shows the ages and the price. A press before the 3D has arrived is kept | Done |
 | 24 | Separate public pages and a new menu (DEC-101) | Home, About, Courses, Baccalaureate, Parents, Common questions and Contact, one shared frame (`src/site/Site.tsx`), the open page marked in the menu, instructor sign-in in the menu, a message written for the chosen course, a button back to the top, and Back returns to the same place, also while the page is still filling up. The home page is 6.5 screens on a computer instead of 16.3 | Done |
 | 25 | Tidy code | All code formatted with Prettier and checked on GitHub. The three large CSS files are now one file for each screen, with its phone rules inside, and unused classes are gone. The look was compared element by element before and after: 288 screens on five widths, no difference. A press on the road is marked at once, also before the 3D is drawn | Done |
+| 26 | Course page, and the robot game back on the home page | The price, sessions and age are in the first screen, also on a short phone. Then the subject of each unit on the road, the free slides turned by hand, the robot game for the youngest courses, questions, three other courses with their 3D objects, and a WhatsApp message that names the course. The game is on the home page again, after the lesson from inside | Done |
 
 ## Rules while working
 
