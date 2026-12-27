@@ -321,6 +321,8 @@ test('with a finger, a short swipe goes to the next part, and the button and the
       );
   await page.goto('/');
   await expect(page.locator('#open.told')).toBeVisible({ timeout: 15_000 });
+  // the button rises into its place while it appears. On a slow device an early tap would land where it was
+  await page.locator('.calls').evaluate((e) => Promise.all(e.getAnimations().map((a) => a.finished)));
   await page.getByRole('link', { name: 'شوف الكورس المناسب' }).tap();
   await expect(page.getByRole('heading', { level: 1, name: 'الكورسات' })).toBeInViewport();
   await page.getByRole('button', { name: 'المنيو' }).tap();
