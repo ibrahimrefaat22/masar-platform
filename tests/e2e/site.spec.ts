@@ -218,7 +218,9 @@ test('a long page has a way back to its top, and Back returns to the same place'
   await page.locator('header nav').getByRole('link', { name: 'الأسئلة الشائعة' }).click();
   await expect(page.getByRole('heading', { level: 1 })).toBeInViewport();
   await page.goBack();
-  await expect.poll(() => page.evaluate(() => Math.abs(scrollY - 3000))).toBeLessThan(10);
+  await expect.poll(() => page.evaluate(() => scrollY)).toBe(3000);
+  await page.waitForTimeout(600);
+  expect(await page.evaluate(() => scrollY)).toBe(3000);
   await page.getByRole('button', { name: 'اطلع لأول الصفحة' }).click();
   await expect.poll(() => page.evaluate(() => scrollY), { timeout: 15_000 }).toBe(0);
 });

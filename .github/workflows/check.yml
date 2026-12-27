@@ -19,6 +19,10 @@ jobs:
   browser:
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        half: [1, 2]
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
@@ -27,10 +31,10 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run build
-      - run: npm run test:e2e
+      - run: npm run test:e2e -- --shard=${{ matrix.half }}/2
       # what was on the screen when a test failed
       - if: failure()
         uses: actions/upload-artifact@v5
         with:
-          name: failed-tests
+          name: failed-tests-${{ matrix.half }}
           path: test-results
