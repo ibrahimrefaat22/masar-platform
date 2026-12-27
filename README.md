@@ -16,7 +16,7 @@ A bilingual (Arabic / English) learning platform for Masar Academy, which teache
 
 ## Built in stage 1
 
-- **Public website:** an opening where the letters of the logo build the name, a 3D road of courses, an age picker, why Masar and how a session works in 3D, real slides to turn by hand, a small robot programming game, a section for parents, common questions, and course pages with prices and a free preview. Without 3D it works as plain text.
+- **Public website:** seven pages in Arabic and English. Home opens with the letters of the logo building the name, then a 3D road of courses in one screen, driven with buttons, keys or a swipe. The others: about the academy, courses by age with a small robot programming game, the Baccalaureate with real slides to turn by hand, parents, common questions, and a contact page that writes the WhatsApp message.
 - **Home:** after signing in, a teacher continues from the exact slide where the last lesson stopped. The owner also sees which lessons still miss files.
 - **Teaching:** any lesson within four choices, full screen, slides sharpened to the pixels of the screen (WebGL), keyboard and presenter remote. A lesson marked "ready" is taught to the end with the internet off.
 - **Content:** upload, check, replace and restore slides, homework, exams and answers, limited to assigned courses. Every lesson shows what is ready and what is missing. A unit can have its own exam and review sheets, and an exam its Google Form.

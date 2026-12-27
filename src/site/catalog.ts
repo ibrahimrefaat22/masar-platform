@@ -13,3 +13,6 @@ const BY_TYPE: Record<CourseType, [string, string]> = { prog: ['web', 'stone'], 
 export const lookOf = (c: Pick<Course, 'id' | 'type'>) => KNOWN[c.id] ?? BY_TYPE[c.type];
 
 export const suits = (c: Course, age: number | null, type: CourseType | 'all') => (type === 'all' || c.type === type) && (age === null || (age >= c.from && age <= c.to));
+
+/** The grade alone, from the name of a Baccalaureate course: "Baccalaureate: first secondary" gives "First secondary". */
+export const shortName = (name: string) => { const s = name.split(':').pop()!.trim(); return s.charAt(0).toUpperCase() + s.slice(1); };

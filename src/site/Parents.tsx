@@ -12,13 +12,13 @@ const ASKS: [Words, Words][] = [
 ];
 
 /** The parent asks, and the phone beside the robot shows how the answer arrives. */
-export function Parents() {
-  const { lang, t } = useLanguage(), [on, setOn] = useState(0);
+export function Parents({ page = false }: { page?: boolean }) {
+  const { lang, t } = useLanguage(), [on, setOn] = useState(0), Title = page ? 'h1' : 'h2';
   const [host, phone] = useScene<Phone>(async (el, signal) => { const { mountPhone } = await import('../scenes/phone.js'); signal.throwIfAborted(); const p = mountPhone(el, { signal }); p.show(on, lang); return p; });
   useEffect(() => phone.current?.show(on, lang), [phone, on, lang]);
   return <section id="parents"><div className="wrap parents">
     <div className="scene" ref={host} />
-    <div><h2>{t('إنت كولي أمر هتتابع إزاي؟', 'How do you follow as a parent?')}</h2><p>{t('كله على واتساب، من غير ما تنزّل حاجة.', 'All on WhatsApp, with nothing to install.')}</p>
+    <div><Title>{t('إنت كولي أمر هتتابع إزاي؟', 'How do you follow as a parent?')}</Title><p>{t('كله على واتساب، من غير ما تنزّل حاجة.', 'All on WhatsApp, with nothing to install.')}</p>
       <ul className="asks">{ASKS.map(([q, a], i) => <li key={i} className={i === on ? 'on' : ''}><button type="button" aria-expanded={i === on} onClick={() => setOn(i)}>{t(...q)}</button><div><p>{t(...a)}</p></div></li>)}</ul>
       <WhatsApp className="btn">{t('اسأل الأكاديمية', 'Ask the academy')}</WhatsApp></div>
   </div></section>;

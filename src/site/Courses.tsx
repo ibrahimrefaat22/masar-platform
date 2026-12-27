@@ -29,18 +29,19 @@ function AgePicker({ courses, age, onAge }: { courses: Course[]; age: number; on
   </div>;
 }
 
-export function Courses({ courses, type, onType }: { courses: Course[]; type: CourseType | 'all'; onType: (type: CourseType | 'all') => void }) {
-  const { t, pick } = useLanguage();
+export function Courses({ courses }: { courses: Course[] }) {
+  const { t, pick } = useLanguage(), [type, setType] = useState<CourseType | 'all'>('all');
   const [age, setAge] = useState(10), [byAge, setByAge] = useState(false), [open, setOpen] = useState(courses[0]!.id);
   const shown = courses.filter((c) => suits(c, byAge ? age : null, type)), on = shown.find((c) => c.id === open) ?? shown[0];
   const wait = useRef(0);
   const [shelf] = useScene(async (el, signal) => { const { mountShelf } = await import('../scenes/objects.js'); signal.throwIfAborted(); mountShelf(el, { signal }); });
   return <section id="courses"><div className="wrap">
+    <div className="phead"><h1>{t('الكورسات', 'Courses')}</h1><p>{t('حرّك السن، والكورسات المناسبة هتظهر تحت.', 'Move the age, and the courses that fit appear below.')}</p></div>
     <AgePicker courses={courses} age={age} onAge={(n) => { setAge(n); setByAge(true); }} />
     <div className="chead">
       <h2>{t('اختار الكورس', 'Choose a course')}</h2>
       {byAge && <button type="button" className="chip" onClick={() => setByAge(false)}>{t(`سن ${age}`, `Age ${age}`)}<Icon name="close" /><span className="vh">{t('اعرض كل الأعمار', 'Show all ages')}</span></button>}
-      <div id="types"><Segments label={t('نوع الكورس', 'Course type')} value={type} onChange={onType} items={[['all', t('الكل', 'All')], ...(Object.keys(TYPES) as CourseType[]).filter((k) => courses.some((c) => c.type === k)).map((k): [CourseType, string] => [k, t(...TYPES[k])])]} /></div>
+      <div id="types"><Segments label={t('نوع الكورس', 'Course type')} value={type} onChange={setType} items={[['all', t('الكل', 'All')], ...(Object.keys(TYPES) as CourseType[]).filter((k) => courses.some((c) => c.type === k)).map((k): [CourseType, string] => [k, t(...TYPES[k])])]} /></div>
     </div>
     <div className={`shelf${shown.length < 4 ? ' few' : ''}`} ref={shelf} onPointerLeave={() => clearTimeout(wait.current)}>
       <ul>{courses.map((c) => {

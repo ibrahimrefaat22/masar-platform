@@ -40,10 +40,10 @@ export function mountShelf(host, { signal }) {
 
 const pointer=(signal)=>{ const m={x:0,y:0}; addEventListener('pointermove',e=>{ m.x=e.clientX/innerWidth-.5; m.y=e.clientY/innerHeight-.5; },{signal}); return m; };
 
-export function mountObject(host, { object, signal }) {
+export function mountObject(host, { object, far=1, signal }) {
  const S=stage(host,{shadow:false,signal}), {scene,cam}=S, m=pointer(signal), g=COURSE3D[object](); softLights(scene); scene.add(g);
  let jump=CALM.matches?0:1;
- S.onsize=()=>{ cam.fov=28; const d=Math.max(1,1.12/cam.aspect); cam.position.set(0,2.3,9.6*d); cam.lookAt(0,1.62,0); };
+ S.onsize=()=>{ cam.fov=28; const d=Math.max(1,1.12/cam.aspect)*far; cam.position.set(0,2.3,9.6*d); cam.lookAt(0,1.62+(far-1)*.9,0); };
  S.tick=(dt,t)=>{ const T=CALM.matches?2:t; jump=Math.max(0,jump-dt*.9); g.tick(T,1); g.body.rotation.y=-.35+Math.sin(T*.5)*.4+(CALM.matches?0:m.x*.8)+ease(jump)*6.283; g.body.position.y=Math.sin(Math.PI*jump)*.6; };
  S.size();
 }

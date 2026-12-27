@@ -5,7 +5,8 @@ import { post } from '../api.ts';
 import { useLanguage } from '../i18n.tsx';
 import { Icon } from '../parts.tsx';
 import { useScene } from '../scene.ts';
-import { Home as Site } from '../site/Home.tsx';
+import { Home } from '../site/Home.tsx';
+import { Frame } from '../site/Site.tsx';
 import { explain } from './messages.ts';
 import type { Me } from './types.ts';
 
@@ -28,7 +29,7 @@ export function SignIn({ onDone }: { onDone: (me: Me) => void }) {
     } catch (err) { setError(err); setStep('ask'); robot.current?.no(); }
   };
   return <main className={`gate ${step}`}>
-    {createPortal(<div className="behind" inert><Site /></div>, document.body)}
+    {createPortal(<div className="behind" inert><Frame><Home /></Frame></div>, document.body)}
     <button type="button" className="shade" tabIndex={-1} aria-hidden="true" onClick={() => navigate('/', { viewTransition: true })} />
     <div className="sheet">
       <div className="perch" ref={host} />

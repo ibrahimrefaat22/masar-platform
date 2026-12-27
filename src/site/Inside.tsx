@@ -3,6 +3,7 @@ import { Link } from 'react-router';
 import type { Course } from '../api.ts';
 import { useLanguage } from '../i18n.tsx';
 import { Dialog, Icon, Segments } from '../parts.tsx';
+import { shortName } from './catalog.ts';
 
 /** A few real slides that the visitor turns by hand. Only the pictures that the owner chose as a free preview. */
 export function Inside({ courses }: { courses: Course[] }) {
@@ -11,10 +12,10 @@ export function Inside({ courses }: { courses: Course[] }) {
   const course = shown.find((c) => c.id === id) ?? shown[0];
   if (!course) return null;
   const all = course.preview.length, go = (by: 1 | -1) => { setTurn(by > 0 ? 'next' : 'prev'); setAt((n) => (n + by + all) % all); };
-  const name = pick(course)[0], short = (c: Course) => { const s = pick(c)[0].split(':').pop()!.trim(); return s.charAt(0).toUpperCase() + s.slice(1); }, label = t(`سلايد ${at + 1} من ${all}`, `Slide ${at + 1} of ${all}`);
+  const name = pick(course)[0], label = t(`سلايد ${at + 1} من ${all}`, `Slide ${at + 1} of ${all}`);
   return <section id="inside"><div className="wrap">
     <div className="ihead"><div><h2>{t('شوف درس من جوه', 'Look inside a lesson')}</h2><p>{t('سلايدز من كورس البكالوريا. قلّبها بنفسك.', 'Slides from the Baccalaureate course. Turn them yourself.')}</p></div>
-      {shown.length > 1 && <Segments label={t('الصف', 'Grade')} value={course.id} onChange={(k) => { setId(k); setAt(0); setTurn(''); }} items={shown.map((c) => [c.id, short(c)])} />}</div>
+      {shown.length > 1 && <Segments label={t('الصف', 'Grade')} value={course.id} onChange={(k) => { setId(k); setAt(0); setTurn(''); }} items={shown.map((c) => [c.id, shortName(pick(c)[0])])} />}</div>
     <div className={`deck ${turn}`} key={course.id} role="group" aria-label={t(`سلايدز ${name}`, `Slides of ${name}`)}
       onPointerDown={(e) => { from.current = e.clientX; }} onPointerUp={(e) => { const moved = e.clientX - (from.current ?? e.clientX); from.current = null; if (Math.abs(moved) > 40) go((moved > 0) === (document.dir === 'rtl') ? 1 : -1); else setBig(true); }} onPointerCancel={() => { from.current = null; }}>
       {course.preview.map((p, i) => { const place = (i - at + all) % all; return <img key={p} className={`p${Math.min(place, 3)}${place === all - 1 ? ' last' : ''}`} src={`/media/${p}`} alt={place ? '' : t(`سلايد ${i + 1} من كورس ${name}`, `Slide ${i + 1} of the ${name} course`)} width={1920} height={1080} loading="lazy" draggable={false} />; })}

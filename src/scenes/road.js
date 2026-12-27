@@ -9,7 +9,7 @@ let EN=lang==='en';
 const pin=$('.pin',trip), says=$$('.say',trip), NS=7;
 let cur=0, near=0, dark=false, want=0, jump=false; // want: the station the visitor asked for
 const mark=i=>{ if(i===near) return; near=i; onNear(i); };
-const setBar=on=>{ dark=on; pin.classList.toggle('night',on); document.body.classList.toggle('bar-night',on); };
+const setBar=on=>{ dark=on; pin.classList.toggle('night',on); };
 
 /* ---------- the words: every station has its own place, color and way of arriving ---------- */
 const COLOR=['#0A0A0A','#366313','#0A0A0A','#366313','#C8F55A','#FFFFFF','#C8F55A'];

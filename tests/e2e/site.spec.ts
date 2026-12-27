@@ -9,6 +9,7 @@ test('a visitor on a phone gets from the home page to a WhatsApp message', async
   const seen = problems(page);
   await page.goto('/');
   await page.getByRole('link', { name: 'شوف الكورس المناسب' }).click();
+  await expect(page).toHaveURL(/\/courses$/);
   await page.locator('#ager').fill('8');
   await expect(page.locator('#fitn')).toHaveText('المناسب: سكراتش، روبوتكس');
   await expect(page.locator('.sh:not(.off)')).toHaveCount(2);
@@ -21,7 +22,7 @@ test('a visitor on a phone gets from the home page to a WhatsApp message', async
   expect(seen).toEqual([]);
 });
 
-for (const path of ['/', '/courses/bac2', '/privacy']) test(`no sideways scroll at 360 px in both languages: ${path}`, async ({ page }) => {
+for (const path of ['/', '/about', '/courses', '/courses/bac2', '/baccalaureate', '/parents', '/faq', '/contact', '/privacy']) test(`no sideways scroll at 360 px in both languages: ${path}`, async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 740 });
   await page.goto(path);
   await expect(page.locator('h1')).toBeVisible();
@@ -39,9 +40,11 @@ test('without 3D the words, the courses and WhatsApp still work', async ({ page 
   await page.goto('/');
   await expect(page.locator('body')).toHaveClass(/flat/);
   await expect(page.getByRole('heading', { name: 'بايثون' }).first()).toBeVisible();
-  await expect(page.locator('#play')).toBeHidden();
   await page.locator('header').getByRole('button', { name: 'واتساب' }).click();
   await expect(page.getByRole('dialog')).toBeVisible();
+  await page.goto('/courses');
+  await expect(page.locator('.sh').first()).toBeVisible();
+  await expect(page.locator('#play')).toBeHidden();
 });
 
 test('reduced motion shows the station at once', async ({ page }) => {
@@ -54,7 +57,8 @@ test('reduced motion shows the station at once', async ({ page }) => {
 
 test('the visitor programs the robot', async ({ page }) => {
   test.slow(); // GitHub draws 3D without a graphics card
-  await page.goto('/#play');
+  await page.goto('/courses');
+  await page.locator('#play').scrollIntoViewIfNeeded();
   await page.locator('.board canvas').waitFor();
   await page.locator('.add').getByRole('button', { name: 'قدّام' }).click();
   await page.getByRole('button', { name: 'شغّل' }).click();
@@ -70,6 +74,7 @@ test('preview pictures are open and an unknown course says so', async ({ page })
   await expect(page.getByRole('heading', { name: 'الكورس ده مش موجود' })).toBeVisible();
   await page.getByRole('link', { name: 'شوف الكورسات' }).click();
   await expect(page.locator('#courses')).toBeInViewport();
+  await expect(page).toHaveURL(/\/courses$/);
 });
 
 test('the 3D starts when the page opens part of the way down', async ({ page }) => {
@@ -82,7 +87,7 @@ test('the 3D starts when the page opens part of the way down', async ({ page }) 
   await page.locator('.pin canvas').waitFor();
   await page.waitForTimeout(1500);
   await expect(page.locator('body')).not.toHaveClass(/flat/);
-  await page.goto('/courses/python'); await page.goto('/#courses');
+  await page.goto('/courses/python'); await page.goto('/courses');
   await page.locator('.scene canvas').waitFor();
   await expect(page.locator('body')).not.toHaveClass(/flat/);
   expect(seen).toEqual([]);
@@ -94,8 +99,10 @@ test('each station leads to its course, and the road is one screen that moves wi
   await page.locator('.pin canvas').waitFor();
   await page.locator('.stops').getByRole('button', { name: 'بكالوريا' }).click();
   await page.getByRole('link', { name: 'شوف كورسات البكالوريا' }).click();
-  await expect(page.locator('#types [aria-pressed=true]')).toHaveText('بكالوريا');
-  await expect(page.locator('.sh:not(.off)')).toHaveCount(2);
+  await expect(page.getByRole('heading', { level: 1, name: 'البكالوريا' })).toBeVisible();
+  await expect(page.locator('#grades li')).toHaveCount(2);
+  await page.goBack();
+  await page.locator('.pin canvas').waitFor();
   await page.locator('.stops').getByRole('button', { name: 'بايثون' }).click();
   await page.getByRole('link', { name: 'شوف كورس بايثون' }).click();
   await expect(page.getByRole('heading', { level: 1, name: 'بايثون' })).toBeVisible();
@@ -106,27 +113,75 @@ test('each station leads to its course, and the road is one screen that moves wi
   await expect(page.locator('.halts [aria-current=true]')).toHaveText('تصميم مواقع');
   await page.getByRole('button', { name: 'المحطة اللي قبلها' }).click();
   await expect(page.locator('.halts [aria-current=true]')).toHaveText('سكراتش');
-  expect(await page.evaluate(() => document.querySelector<HTMLElement>('#trip')!.offsetHeight / innerHeight)).toBe(1);
+  expect(await page.evaluate(() => document.querySelector<HTMLElement>('#trip')!.offsetHeight <= innerHeight)).toBe(true);
 });
 
-test('the menu on a phone leads to every part, also from a course page', async ({ page }) => {
+const PAGES: [string, string, string][] = [['عن مسار', '/about', 'عن مسار'], ['الكورسات', '/courses', 'الكورسات'], ['البكالوريا', '/baccalaureate', 'البكالوريا'], ['أولياء الأمور', '/parents', 'إنت كولي أمر هتتابع إزاي؟'], ['الأسئلة الشائعة', '/faq', 'الأسئلة الشائعة'], ['تواصل معنا', '/contact', 'تواصل معنا']];
+
+test('the menu opens every page and marks the open one', async ({ page }) => {
+  const seen = problems(page);
+  await page.goto('/');
+  const menu = page.locator('header nav');
+  await expect(menu.locator('[aria-current=page]')).toHaveText('الرئيسية');
+  for (const [name, path, title] of PAGES) {
+    await page.evaluate(() => scrollTo({ top: 600, behavior: 'instant' }));
+    await menu.getByRole('link', { name, exact: true }).click();
+    await expect(page.getByRole('heading', { level: 1, name: title })).toBeInViewport();
+    await expect(page).toHaveURL(new RegExp(`${path}$`));
+    await expect(page.locator('h1')).toHaveCount(1);
+    await expect(menu.locator('[aria-current=page]')).toHaveText(name);
+    expect(await page.evaluate(() => scrollY)).toBe(0);
+  }
+  expect(seen).toEqual([]);
+});
+
+test('the menu on a phone works from a course page', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 800 });
   const seen = problems(page);
   await page.goto('/courses/python');
   await page.getByRole('button', { name: 'المنيو' }).click();
-  await page.getByRole('dialog').getByRole('link', { name: 'السيشن' }).click();
+  await page.getByRole('dialog').getByRole('link', { name: 'عن مسار' }).click();
   await expect(page.getByRole('dialog')).toBeHidden();
-  await expect(page.getByRole('heading', { name: 'السيشن بتمشي إزاي؟' })).toBeInViewport();
+  await expect(page.getByRole('heading', { level: 1, name: 'عن مسار' })).toBeInViewport();
   await page.locator('.steps').getByRole('button', { name: 'واجب بعد السيشن' }).click();
   await expect(page.locator('.steps [aria-current=step]')).toContainText('واجب');
+  // the button leaves while reading down, and returns on the way up
+  for (const top of [0, 1500]) { await page.evaluate((y) => scrollTo({ top: y, behavior: 'instant' }), top); await expect.poll(() => page.evaluate(() => scrollY)).toBe(top); await page.waitForTimeout(150); }
+  await expect(page.locator('.float')).toBeHidden();
+  await page.evaluate(() => scrollTo({ top: 1300, behavior: 'instant' }));
   await page.locator('.float').click();
   await expect(page.getByRole('dialog')).toBeVisible();
   expect(seen).toEqual([]);
 });
 
+test('a long page has a way back to its top, and Back returns to the same place', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.locator('footer')).toContainText('بايثون');
+  await page.evaluate(() => scrollTo({ top: 3000, behavior: 'instant' }));
+  await expect.poll(() => page.evaluate(() => scrollY)).toBe(3000);
+  await page.locator('header nav').getByRole('link', { name: 'الأسئلة الشائعة' }).click();
+  await expect(page.getByRole('heading', { level: 1 })).toBeInViewport();
+  await page.goBack();
+  await expect.poll(() => page.evaluate(() => Math.abs(scrollY - 3000))).toBeLessThan(10);
+  await page.getByRole('button', { name: 'اطلع لأول الصفحة' }).click();
+  await expect.poll(() => page.evaluate(() => scrollY), { timeout: 15_000 }).toBe(0);
+});
+
+test('the contact page writes the message for the chosen course', async ({ page }) => {
+  await page.goto('/contact');
+  const text = page.locator('.write .bubble');
+  await expect(text).toContainText('الكورس المناسب');
+  await page.locator('.wishes').getByRole('button', { name: 'بايثون' }).click();
+  await expect(text).toContainText('كورس بايثون');
+  await page.getByRole('button', { name: 'ابعتها على واتساب' }).click();
+  await expect(page.getByRole('dialog').locator('.bubble')).toContainText('كورس بايثون');
+});
+
 test('sections without real content are not shown, and answers open', async ({ page }) => {
-  await page.goto('/#faq');
+  await page.goto('/about');
+  await expect(page.locator('#session')).toBeAttached();
   await expect(page.locator('#team, #proof')).toHaveCount(0);
+  await page.goto('/faq');
   const first = page.locator('#faq details').first();
   await first.locator('summary').click();
   await expect(first.locator('p')).toBeVisible();
@@ -134,9 +189,9 @@ test('sections without real content are not shown, and answers open', async ({ p
   await expect(page.getByRole('heading', { level: 1, name: 'الخصوصية' })).toBeInViewport();
 });
 
-test('the page opens on the name of the academy, and one gesture or key goes to the road', async ({ page }) => {
+test('the page opens on the name of the academy, and one gesture or key goes to the next part', async ({ page }) => {
   test.slow();
-  const seen = problems(page), top = () => page.evaluate(() => Math.round(scrollY / innerHeight * 100) / 100);
+  const seen = problems(page), top = () => page.evaluate(() => { const y = document.querySelector('#who')!.getBoundingClientRect().top, bar = document.querySelector<HTMLElement>('.bar')!.offsetHeight; return Math.abs(y - bar) < 2 ? 1 : scrollY; });
   await page.goto('/');
   await expect(page.getByRole('heading', { level: 1, name: 'بيستخدم التكنولوجيا؟ خلّيه يعملها.' })).toBeVisible({ timeout: 15_000 });
   await expect(page.locator('h1')).toHaveCount(1);
@@ -145,31 +200,31 @@ test('the page opens on the name of the academy, and one gesture or key goes to 
   await page.keyboard.press('ArrowDown'); await expect.poll(top, { timeout: 15_000 }).toBe(1);
   await page.keyboard.press('ArrowUp'); await expect.poll(top, { timeout: 15_000 }).toBe(0);
   await page.mouse.move(600, 400); await page.mouse.wheel(0, 300); await expect.poll(top, { timeout: 15_000 }).toBe(1);
-  await expect(page.getByRole('heading', { name: 'من أول بلوك لحد البكالوريا' })).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByRole('heading', { name: 'مسار: يبدأ صغير ويوصل للبكالوريا' })).toBeInViewport();
   expect(seen).toEqual([]);
 });
 
-test('with a finger, a short swipe goes to the road, and the button and the menu reach their part', async ({ browser }) => {
+test('with a finger, a short swipe goes to the next part, and the button and the menu open their page', async ({ browser }) => {
   test.slow();
   const page = await (await browser.newContext({ viewport: { width: 390, height: 800 }, isMobile: true, hasTouch: true })).newPage(), at = (part: string) => page.evaluate((s) => Math.abs(Math.round(document.querySelector(s)!.getBoundingClientRect().top)), part);
   await page.goto('/');
   await expect(page.locator('#open.told')).toBeVisible({ timeout: 15_000 });
   await page.getByRole('link', { name: 'شوف الكورس المناسب' }).tap();
-  await expect.poll(() => at('#courses'), { timeout: 15_000 }).toBeLessThan(120);
-  await page.evaluate(() => scrollTo({ top: 0, behavior: 'instant' }));
+  await expect(page.getByRole('heading', { level: 1, name: 'الكورسات' })).toBeInViewport();
   await page.getByRole('button', { name: 'المنيو' }).tap();
-  await page.getByRole('dialog').getByRole('link', { name: 'لولي الأمر' }).tap();
-  await expect.poll(() => at('#parents'), { timeout: 15_000 }).toBeLessThan(120);
-  await page.evaluate(() => scrollTo({ top: 0, behavior: 'instant' }));
+  await page.getByRole('dialog').getByRole('link', { name: 'أولياء الأمور' }).tap();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('إنت كولي أمر هتتابع إزاي؟');
+  await page.getByRole('link', { name: 'مسار، الصفحة الرئيسية' }).tap();
+  await expect(page.locator('#open.told')).toBeVisible({ timeout: 15_000 });
   const finger = await page.context().newCDPSession(page);
   await finger.send('Input.synthesizeScrollGesture', { x: 200, y: 600, yDistance: -120, gestureSourceType: 'touch' });
-  await expect.poll(() => at('#trip'), { timeout: 15_000 }).toBeLessThan(3);
+  await expect.poll(() => at('#who'), { timeout: 15_000 }).toBeLessThan(90);
   await page.context().close();
 });
 
 test('a visitor turns the free slides of each grade', async ({ page }) => {
   const seen = problems(page);
-  await page.goto('/#inside');
+  await page.goto('/baccalaureate');
   const part = page.locator('#inside'), front = part.locator('.deck .p0');
   await expect(front).toHaveAttribute('alt', /سلايد 1 /);
   await part.getByRole('button', { name: 'السلايد اللي بعده' }).click();
@@ -191,7 +246,7 @@ test('a visitor turns the free slides of each grade', async ({ page }) => {
 
 test('a parent asks, and one answer is open at a time', async ({ page }) => {
   const seen = problems(page);
-  await page.goto('/#parents');
+  await page.goto('/parents');
   const asks = page.locator('.asks');
   await expect(asks.getByText('ويكتب درجة وتعليق قصير')).toBeVisible();
   await asks.getByRole('button', { name: 'ولو عندي سؤال؟' }).click();

@@ -29,9 +29,15 @@ export function Dialog({ onClose, children, label, className = '' }: { className
 }
 
 /** Opens the academy's chat with the message already written. Nothing about the visitor is stored. */
+/** The WhatsApp message, written for the visitor. */
+export function useMessage(course?: string) {
+  const { t } = useLanguage();
+  return course ? t(`السلام عليكم، عايز أعرف تفاصيل كورس ${course}.`, `Hello, I would like details about the ${course} course.`) : t('السلام عليكم، عايز أعرف الكورس المناسب.', 'Hello, I would like help choosing a course.');
+}
+
 export function WhatsApp({ course, className = 'btn', children }: { course?: string; className?: string; children: ReactNode }) {
   const { t } = useLanguage(), [open, setOpen] = useState(false);
-  const message = course ? t(`السلام عليكم، عايز أعرف تفاصيل كورس ${course}.`, `Hello, I would like details about the ${course} course.`) : t('السلام عليكم، عايز أعرف الكورس المناسب.', 'Hello, I would like help choosing a course.');
+  const message = useMessage(course);
   if (WHATSAPP) return <a className={className} href={`https://wa.me/${WHATSAPP}?text=${encodeURIComponent(message)}`} target="_blank" rel="noopener noreferrer">{children}</a>;
   return <>
     <button type="button" className={className} onClick={() => setOpen(true)}>{children}</button>

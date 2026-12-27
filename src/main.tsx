@@ -10,7 +10,9 @@ import { Broken } from './Broken.tsx';
 import { LanguageProvider } from './i18n.tsx';
 import { CoursePage } from './site/CoursePage.tsx';
 import { Home } from './site/Home.tsx';
+import { AboutPage, BacPage, ContactPage, CoursesPage, ParentsPage, QuestionsPage } from './site/Pages.tsx';
 import { Privacy } from './site/Privacy.tsx';
+import { Site } from './site/Site.tsx';
 
 // A tab left open across a release asks for files that are gone: load the new page, once
 addEventListener('vite:preloadError', (e) => {
@@ -20,9 +22,20 @@ addEventListener('vite:preloadError', (e) => {
 
 const Staff = lazy(() => import('./staff/Staff.tsx'));
 const router = createBrowserRouter([
-  { path: '/', element: <Home />, errorElement: <Broken /> },
-  { path: '/courses/:id', element: <CoursePage />, errorElement: <Broken /> },
-  { path: '/privacy', element: <Privacy />, errorElement: <Broken /> },
+  {
+    element: <Site />, errorElement: <Broken />,
+    children: [
+      { path: '/', element: <Home /> },
+      { path: '/about', element: <AboutPage /> },
+      { path: '/courses', element: <CoursesPage /> },
+      { path: '/courses/:id', element: <CoursePage /> },
+      { path: '/baccalaureate', element: <BacPage /> },
+      { path: '/parents', element: <ParentsPage /> },
+      { path: '/faq', element: <QuestionsPage /> },
+      { path: '/contact', element: <ContactPage /> },
+      { path: '/privacy', element: <Privacy /> },
+    ],
+  },
   { path: '*', element: <Suspense><Staff /></Suspense>, errorElement: <Broken /> },
 ]);
 

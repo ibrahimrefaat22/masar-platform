@@ -19,7 +19,7 @@ const STATIONS: { course?: string; name: [string, string]; title?: [string, stri
 /** Every word is its own element, because the words arrive one after another. */
 const Moving = ({ text }: { text: string }) => text.split(' ').flatMap((word, i) => [i ? ' ' : '', <span className="w" key={i}>{word}</span>]);
 
-export function Hero({ courses, onBac }: { courses: Course[]; onBac: () => void }) {
+export function Hero({ courses }: { courses: Course[] }) {
   const { lang, t } = useLanguage(), [near, setNear] = useState(0), first = useRef(true), finger = useRef<number | null>(null), last = STATIONS.length - 1;
   const step = (by: 1 | -1) => road.current?.step(by), forward = lang === 'en' ? 'ArrowRight' : 'ArrowLeft', back = lang === 'en' ? 'ArrowLeft' : 'ArrowRight';
   const factsOf = (id?: string) => { const c = courses.find((x) => x.id === id); return c && <p className="cost">{t(`من ${c.from} لـ ${c.to} سنة، ${c.month} جنيه في الشهر`, `Ages ${c.from} to ${c.to}, ${c.month} EGP a month`)}</p>; };
@@ -31,10 +31,10 @@ export function Hero({ courses, onBac }: { courses: Course[]; onBac: () => void 
   });
   useEffect(() => { if (first.current) first.current = false; else road.current?.setLang(lang); }, [lang, road]);
   useEffect(() => {
-    // the bar is clear over the road and solid after it
-    const seen = new IntersectionObserver(([e]) => document.body.classList.toggle('bar-solid', !e!.isIntersecting), { rootMargin: '-90px 0px 0px' });
+    // the arrows of the road are at the bottom of the screen, so the floating buttons leave it
+    const seen = new IntersectionObserver(([e]) => document.body.classList.toggle('on-road', e!.isIntersecting), { rootMargin: '-75% 0px 0px' });
     seen.observe(trip.current!);
-    return () => { seen.disconnect(); document.body.classList.remove('bar-solid'); };
+    return () => { seen.disconnect(); document.body.classList.remove('on-road'); };
   }, [trip]);
 
   return <div id="trip" ref={trip} onKeyDown={(e) => { if (e.key === forward) step(1); else if (e.key === back) step(-1); }}>
@@ -49,7 +49,7 @@ export function Hero({ courses, onBac }: { courses: Course[]; onBac: () => void 
           {factsOf(s.course)}
           {!i && <button type="button" className="go" onClick={() => step(1)}>{t('ابدأ الطريق', 'Start the road')}</button>}
           {courses.some((c) => c.id === s.course) && <Link className="go" viewTransition to={`/courses/${s.course}`}>{t(`شوف كورس ${s.name[0]}`, `See the ${s.name[1]} course`)}</Link>}
-          {i === last && courses.some((c) => c.type === 'bac') && <a className="go" href="#courses" onClick={onBac}>{t('شوف كورسات البكالوريا', 'See the Baccalaureate courses')}</a>}
+          {i === last && courses.some((c) => c.type === 'bac') && <Link className="go" viewTransition to="/baccalaureate">{t('شوف كورسات البكالوريا', 'See the Baccalaureate courses')}</Link>}
         </div>;
       })}
       <nav className="stops" aria-label={t('المحطات', 'Stations')}>

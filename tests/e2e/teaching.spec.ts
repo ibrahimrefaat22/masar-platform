@@ -67,22 +67,22 @@ test('the public site opens without signing out, and leads back', async ({ page 
   await signIn(page, 'instructor');
   await page.getByRole('link', { name: 'موقع مسار' }).click();
   await expect(page).toHaveURL(/:\d+\/$/);
-  await expect(page.getByRole('link', { name: 'دخول المهندسين' })).toHaveCount(0);
+  await expect(page.locator('header').getByRole('link', { name: 'دخول المهندسين' })).toHaveCount(0);
   await page.getByRole('link', { name: 'صفحتي', exact: true }).click();
   await expect(page).toHaveURL(/\/home$/);
   await page.getByRole('button', { name: 'خروج' }).click();
   await expect(page).toHaveURL(/\/sign-in$/);
   await page.goto('/');
-  await expect(page.getByRole('link', { name: 'دخول المهندسين' })).toHaveCount(1);
+  await expect(page.locator('header').getByRole('link', { name: 'دخول المهندسين' })).toHaveCount(1);
   await expect(page.getByRole('link', { name: 'صفحتي', exact: true })).toHaveCount(0);
 });
 
 test('signing in opens over the site, refuses a wrong password, and closes back to the site', async ({ page }) => {
   await page.goto('/');
-  await page.getByRole('link', { name: 'دخول المهندسين' }).click();
+  await page.locator('header').getByRole('link', { name: 'دخول المهندسين' }).click();
   await page.getByRole('link', { name: 'ارجع للموقع' }).click();
   await expect(page).toHaveURL(/:\d+\/$/);
-  await page.getByRole('link', { name: 'دخول المهندسين' }).click();
+  await page.locator('header').getByRole('link', { name: 'دخول المهندسين' }).click();
   await page.getByLabel('رقم الموبايل أو اسم المستخدم').fill('instructor');
   const password = page.getByLabel('الباسورد', { exact: true });
   await password.fill('not-the-password'); await page.keyboard.press('Enter');

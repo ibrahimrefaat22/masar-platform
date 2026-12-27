@@ -1,8 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
+import { Link } from 'react-router';
 import { useLanguage, type Words } from '../i18n.tsx';
-import { Icon, WhatsApp } from '../parts.tsx';
+import { WhatsApp } from '../parts.tsx';
 import { useScene } from '../scene.ts';
 import { ACADEMY } from './academy.ts';
+import { Object3D } from './CoursePage.tsx';
 import { stepPicture } from './stepPictures.ts';
 
 const REASONS: { object: string; look: string; title: Words; text: Words }[] = [
@@ -56,19 +58,43 @@ export function Proof() {
   </div></section>;
 }
 
-// Only answers that are already decided. More are added when the owner sends them.
-const QUESTIONS: [Words, Words][] = [
-  [['الكورسات أونلاين ولا في الأكاديمية؟', 'Are the courses online or at the academy?'], ['الاتنين. أونلاين لايف مع المهندس، أو حضور في الأكاديمية.', 'Both: live online with the instructor, or in person at the academy.']],
-  [['أعرف الليفل المناسب إزاي؟', 'How do I know the right level?'], ['اختار السن ونوع الكورس، وابعتلنا على واتساب. الأكاديمية تقولك الليفل المناسب.', 'Choose the age and the type of course, then message us on WhatsApp. The academy tells you which level fits.']],
-  [['أقدر أشوف الكورس قبل ما أشترك؟', 'Can I see a course before joining?'], ['أيوه. صفحة الكورس فيها كام سلايد منه، من غير تسجيل.', 'Yes. The course page shows a few of its slides, no account needed.']],
-  [['بدفع بالشهر ولا بالسيشن؟', 'Do I pay by month or by session?'], ['السعرين مكتوبين في صفحة كل كورس.', 'Both prices are on the page of each course.']],
-  [['كورس البكالوريا ماشي مع الكتاب؟', 'Does the Baccalaureate course follow the book?'], ['أيوه، درس درس لأولى وتانية ثانوي.', 'Yes, lesson by lesson for first and second secondary.']],
+/** Who we are, in one look. The rest is on its own page. */
+export function Who() {
+  const { t } = useLanguage();
+  return <section id="who"><div className="wrap whois">
+    <div>
+      <h2>{t('مسار: يبدأ صغير ويوصل للبكالوريا', 'Masar: start small, reach the Baccalaureate')}</h2>
+      <p>{t('أكاديمية برمجة وروبوتكس ومنهج البكالوريا. لايف مع مهندس، والطالب يجرّب بإيده في كل سيشن.', 'An academy for programming, robotics and the Baccalaureate curriculum. Live with an instructor, and students try things themselves in every session.')}</p>
+      <Link className="btn" viewTransition to="/about">{t('اعرف أكتر عن مسار', 'More about Masar')}</Link>
+    </div>
+    <Object3D object="climb" far={1.3} />
+  </div></section>;
+}
+
+/** The top of the page about the academy. */
+export function About() {
+  const { t } = useLanguage();
+  return <section id="who"><div className="wrap whois">
+    <div>
+      <h1>{t('عن مسار', 'About Masar')}</h1>
+      <p>{t('أكاديمية لتعليم البرمجة والروبوتكس ومنهج البكالوريا، من سن 6 لـ\u00a018. الطالب يشوف الفكرة قبل تعريفها، ويجرّبها بإيده، ويكمّل من كورس للي بعده.', 'An academy for programming, robotics and the Baccalaureate curriculum, ages 6 to 18. Students see an idea before its definition, try it themselves, and go on from one course to the next.')}</p>
+    </div>
+    <Object3D object="instructor" far={1.25} />
+  </div></section>;
+}
+
+const BEGIN: { title: Words; text: Words }[] = [
+  { title: ['اختار الكورس', 'Choose a course'], text: ['بالسن والنوع.', 'By age and type.'] },
+  { title: ['ابعتلنا واتساب', 'Message us on WhatsApp'], text: ['الرسالة مكتوبة وجاهزة.', 'The message is already written.'] },
+  { title: ['نتفق على الليفل والميعاد', 'We agree on level and time'], text: ['الأكاديمية تقولك الليفل المناسب.', 'The academy tells you which level fits.'] },
 ];
 
-export function Questions() {
+/** The last part of every page. `plain` leaves out the button, where the page has its own. */
+export function Start({ plain = false }: { plain?: boolean }) {
   const { t } = useLanguage();
-  return <section id="faq"><div className="wrap faq">
-    <div><h2>{t('أسئلة بتتسأل كتير', 'Common questions')}</h2><p>{t('سؤالك مش هنا؟', 'Is yours not here?')}</p><WhatsApp className="btn">{t('اسأل على واتساب', 'Ask on WhatsApp')}</WhatsApp></div>
-    <div>{QUESTIONS.map(([q, a]) => <details key={q[0]} name="faq"><summary>{t(...q)}<Icon name="plus" /></summary><p>{t(...a)}</p></details>)}</div>
+  return <section id="start"><div className="wrap">
+    <h2>{t('3 خطوات وتبدأ', 'Three steps to start')}</h2>
+    <ol>{BEGIN.map((s) => <li key={s.title[0]}><b>{t(...s.title)}</b><span>{t(...s.text)}</span></li>)}</ol>
+    {!plain && <WhatsApp className="go">{t('اسأل على واتساب', 'Ask on WhatsApp')}</WhatsApp>}
   </div></section>;
 }

@@ -1,6 +1,5 @@
 import { useEffect } from 'react';
 import { useLanguage, type Words } from '../i18n.tsx';
-import { Footer, Header } from './Header.tsx';
 
 const PARTS: [Words, Words][] = [
   [['بتتفرج من غير تسجيل', 'You browse without an account'], ['الموقع مش بيطلب من الزائر اسم ولا رقم ولا إيميل.', 'The site does not ask a visitor for a name, number or email.']],
@@ -12,7 +11,6 @@ const PARTS: [Words, Words][] = [
 
 export function Privacy() {
   const { t } = useLanguage();
-  useEffect(() => { document.body.classList.add('bar-solid'); scrollTo({ top: 0, behavior: 'instant' }); return () => document.body.classList.remove('bar-solid'); }, []);
   useEffect(() => { document.title = t('الخصوصية | أكاديمية مسار', 'Privacy | Masar Academy'); }, [t]);
-  return <><Header /><main className="app"><div className="wrap privacy"><h1>{t('الخصوصية', 'Privacy')}</h1>{PARTS.map(([title, text]) => <section key={title[0]}><h2>{t(...title)}</h2><p>{t(...text)}</p></section>)}</div></main><Footer /></>;
+  return <div className="app"><div className="wrap privacy"><h1>{t('الخصوصية', 'Privacy')}</h1>{PARTS.map(([title, text]) => <section key={title[0]}><h2>{t(...title)}</h2><p>{t(...text)}</p></section>)}</div></div>;
 }
