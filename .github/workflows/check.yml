@@ -28,3 +28,9 @@ jobs:
       - run: npm ci
       - run: npm run build
       - run: npm run test:e2e
+      # what was on the screen when a test failed
+      - if: failure()
+        uses: actions/upload-artifact@v5
+        with:
+          name: failed-tests
+          path: test-results

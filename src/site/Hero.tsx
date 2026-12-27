@@ -85,15 +85,15 @@ export function Hero({ courses }: { courses: Course[] }) {
     first = useRef(true),
     finger = useRef<number | null>(null),
     last = STATIONS.length - 1;
-  // a press before the 3D has arrived is kept, and the robot starts from it
+  // a press before the 3D has arrived is marked at once and kept, and the robot starts from it
   const early = useRef(0);
   const goTo = (i: number) => {
     if (road.current) road.current.goTo(i);
-    else early.current = i;
+    else setNear((early.current = i));
   };
   const step = (by: 1 | -1) => {
     if (road.current) road.current.step(by);
-    else early.current = Math.min(last, Math.max(0, early.current + by));
+    else goTo(Math.min(last, Math.max(0, early.current + by)));
   };
   const forward = lang === 'en' ? 'ArrowRight' : 'ArrowLeft',
     back = lang === 'en' ? 'ArrowLeft' : 'ArrowRight';

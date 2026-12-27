@@ -61,6 +61,7 @@ test('without 3D the words, the courses and WhatsApp still work', async ({ page 
   await page.goto('/');
   await expect(page.locator('body')).toHaveClass(/flat/);
   await expect(page.getByRole('heading', { name: 'بايثون' }).first()).toBeVisible();
+  await expect(page.getByRole('button', { name: 'ابدأ الطريق' })).toBeHidden();
   await page.locator('header').getByRole('button', { name: 'واتساب' }).click();
   await expect(page.getByRole('dialog')).toBeVisible();
   await page.goto('/courses');
@@ -155,8 +156,9 @@ test('a press on the road before its 3D has arrived is not lost', async ({ page 
   await page.goto('/');
   await page.getByRole('button', { name: 'ابدأ الطريق' }).click();
   await expect(page.locator('.pin canvas')).toHaveCount(0);
-  arrive();
   await expect(page.locator('.halts [aria-current=true]')).toHaveText('سكراتش');
+  arrive();
+  await expect(page.locator('.say.on h2')).toHaveText('سكراتش');
 });
 
 const PAGES: [string, string, string][] = [

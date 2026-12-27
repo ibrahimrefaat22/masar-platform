@@ -1158,8 +1158,7 @@ export function mountRoad(trip, { lang, onNear, signal }) {
       p = curve.getPointAt(u, P),
       tan = curve.getTangentAt(u),
       speed = Math.min(1, Math.abs(v) / 5);
-    // words belong to the station the robot is standing at
-    mark(want);
+    // words belong to the station the robot is standing at. The chosen stop is marked at the press, before anything is drawn
     say(!iris && Math.abs(s - ST[target]) < 4 ? target : -1);
     pin.style.setProperty('--q', clamp(q / (NS - 1)));
 
@@ -1430,9 +1429,11 @@ export function mountRoad(trip, { lang, onNear, signal }) {
     goTo: (i) => {
       jump = true;
       want = i;
+      mark(want);
     },
     step: (k) => {
       want = clamp(want + k, 0, NS - 1);
+      mark(want);
     },
     setLang(l) {
       EN = l === 'en';

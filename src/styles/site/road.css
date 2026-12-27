@@ -309,6 +309,7 @@
     height: 44px;
   }
 }
+/* without 3D the stops are a plain list, and nothing that needs a picture is shown */
 .flat #trip {
   height: auto;
 }
@@ -332,6 +333,7 @@
 .flat .reasons .o,
 .flat canvas,
 .flat .stops,
+.flat .s0 .go,
 .flat .scene,
 .flat .board,
 .flat .review {

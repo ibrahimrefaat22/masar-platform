@@ -39,7 +39,7 @@ Open http://localhost:5180 and sign in as `owner`, `supervisor` or `instructor`.
 
 With real content: `npm run library` keeps the data and files in a folder on this computer, and `npm run upload` fills it. See the [content guide](docs/CONTENT.md).
 
-`npm run check` runs the type check, the unit, database and API tests, and the build. `npm run test:e2e` runs the browser tests, including teaching without internet and an accessibility scan of every page in both languages. They need Google Chrome.
+`npm run format` formats the code. `npm run check` runs the format and type checks, the unit, database and API tests, and the build. `npm run test:e2e` runs the browser tests, including teaching without internet and an accessibility scan of every page in both languages. They need Google Chrome.
 
 How it works: [architecture](docs/ARCHITECTURE.md). Putting it online: [setup guide](docs/SETUP.md). Loading lessons: [content guide](docs/CONTENT.md). Work so far: [progress](docs/PROGRESS.md).
 
@@ -70,7 +70,7 @@ Owner, Admin, Supervisor, Instructor, Student and Parent, each with their own pe
 - **3D and motion:** Three.js, and GSAP on the home page
 - **Hosting and content files:** Cloudflare Workers and KV
 - **Accounts and data:** Supabase (PostgreSQL)
-- **Testing:** Vitest and Playwright
+- **Testing and code style:** Vitest, Playwright and Prettier
 
 ## Design principles
 

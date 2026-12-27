@@ -17,6 +17,7 @@ Cloudflare Worker ── static files of the app
 | Folder | Holds |
 |---|---|
 | `src/` | The React app |
+| `src/styles/` | One CSS file for each screen, in three folders: `shared`, `site` and `staff`. `index.css` sets their order |
 | `worker/` | The Cloudflare Worker |
 | `shared/` | Types and rules used by both |
 | `supabase/migrations/` | Tables, row level security and functions |

@@ -10,7 +10,7 @@ export default defineConfig({
   timeout: ci ? 90_000 : 30_000,
   expect: { timeout: ci ? 20_000 : 5_000 },
   reporter: 'list',
-  use: { baseURL: 'http://localhost:5190', channel: 'chrome', trace: 'off' },
+  use: { baseURL: 'http://localhost:5190', channel: 'chrome', trace: 'off', screenshot: 'only-on-failure' },
   webServer: {
     command: 'node dev/start.ts --built',
     url: 'http://localhost:5190/api/courses',
