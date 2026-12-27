@@ -49,29 +49,28 @@ for (const lang of ['ar', 'en'])
     });
     const switchTo = (page: Page) => page.addInitScript((l) => localStorage.setItem('masar-lang', l), lang);
 
-    test('public pages and sign-in', async ({ page }) => {
+    for (const paths of [
+      ['/', '/about', '/courses', '/courses/bac2'],
+      ['/courses/scratch', '/baccalaureate', '/parents', '/faq'],
+      ['/contact', '/privacy', '/no-such-page', '/sign-in'],
+    ])
+      test(`public pages: ${paths.join(' ')}`, async ({ page }) => {
+        await switchTo(page);
+        for (const path of paths) {
+          await page.goto(path);
+          await page.locator('h1').first().waitFor();
+          await page.waitForLoadState('networkidle');
+          await check(page, path);
+        }
+      });
+    test('the bar and its menu', async ({ page }) => {
       await switchTo(page);
-      for (const path of [
-        '/',
-        '/about',
-        '/courses',
-        '/courses/bac2',
-        '/courses/scratch',
-        '/baccalaureate',
-        '/parents',
-        '/faq',
-        '/contact',
-        '/privacy',
-        '/sign-in',
-      ]) {
-        await page.goto(path);
-        await page.locator('h1').first().waitFor();
-        await page.waitForLoadState('networkidle');
-        await check(page, path);
-      }
-      await page.goto('/');
+      await page.goto('/about');
       await page.locator('.burger').click();
       await check(page, 'menu');
+      await page.keyboard.press('Escape');
+      await page.setViewportSize({ width: 1280, height: 800 });
+      await check(page, 'bar');
     });
     test('teaching pages', async ({ page }) => {
       await signIn(page, 'instructor');

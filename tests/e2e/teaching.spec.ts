@@ -111,7 +111,7 @@ test('signing in opens over the site, refuses a wrong password, and closes back 
   // by name: the address changes a moment before the page does, and the site behind the form has a heading too
   await expect(page.getByRole('heading', { level: 1, name: /نشرح درس/ })).toBeVisible();
   await expect(page.locator('.gate, .behind')).toHaveCount(0);
-  await expect(page).toHaveTitle('مسار للمهندسين');
+  await expect(page).toHaveTitle('الرئيسية | أكاديمية مسار');
 });
 
 test('slides cross over, fill the screen, and the controls step aside', async ({ page }) => {

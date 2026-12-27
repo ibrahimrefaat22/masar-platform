@@ -1,4 +1,4 @@
-import { createContext, use, useCallback, useLayoutEffect, useState, type ReactNode } from 'react';
+import { createContext, use, useCallback, useEffect, useLayoutEffect, useState, type ReactNode } from 'react';
 import { flushSync } from 'react-dom';
 
 export type Lang = 'ar' | 'en';
@@ -61,5 +61,13 @@ export function useLanguage() {
   const value = use(Context);
   if (!value) throw new Error('LanguageProvider is missing');
   return value;
+}
+
+/** The name of the open page in the browser tab. */
+export function useTitle(ar: string, en: string) {
+  const { t } = useLanguage();
+  useEffect(() => {
+    document.title = `${t(ar, en)} | ${t('أكاديمية مسار', 'Masar Academy')}`;
+  }, [ar, en, t]);
 }
 export type { Words };

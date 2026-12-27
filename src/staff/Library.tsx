@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { get, useLoad } from '../api.ts';
-import { useLanguage } from '../i18n.tsx';
+import { useLanguage, useTitle } from '../i18n.tsx';
 import { Icon } from '../parts.tsx';
 import { cover, Find, inOrder, newestOf, nowIn } from './Home.tsx';
 import { explain } from './messages.ts';
@@ -235,6 +235,7 @@ function Lessons({ courses }: { courses: LibraryCourse[] }) {
 }
 
 export function Library() {
+  useTitle('الدروس', 'Lessons');
   const { t } = useLanguage(),
     { data, error, again } = useLoad(useCallback(loadLibrary, []), 'library');
   useEffect(() => {

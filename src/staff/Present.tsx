@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
-import { useLanguage } from '../i18n.tsx';
+import { useLanguage, useTitle } from '../i18n.tsx';
 import { Icon } from '../parts.tsx';
 import { keepLesson, openKept } from './offline.ts';
 import { remember } from './recent.ts';
@@ -197,6 +197,7 @@ function AllSlides({
 
 /** Slides only. Homework, exams and answers are not loaded or linked here. */
 export function Present() {
+  useTitle('الشرح', 'Teaching');
   const { id = '' } = useParams(),
     [params] = useSearchParams(),
     { t, lang } = useLanguage(),

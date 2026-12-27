@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import { ApiError, post, useLoad } from '../api.ts';
-import { useLanguage } from '../i18n.tsx';
+import { useLanguage, useTitle } from '../i18n.tsx';
 import { Icon } from '../parts.tsx';
 import { inOrder } from './Home.tsx';
 import { loadLibrary } from './Library.tsx';
@@ -130,6 +130,15 @@ export function LessonPage() {
       return l;
     }, [id]),
     `lesson ${id}`,
+  );
+  const label = !lesson
+    ? ''
+    : lesson.sort === 'lesson'
+      ? lessonCode(lesson)
+      : rowName(lesson, lesson.unitName);
+  useTitle(
+    lesson?.sort === 'lesson' ? `درس ${label}` : label || 'الدروس',
+    lesson?.sort === 'lesson' ? `Lesson ${label}` : label || 'Lessons',
   );
   const count = lesson?.files.slides?.length ?? 0,
     ready = useReady(id, count > 0),

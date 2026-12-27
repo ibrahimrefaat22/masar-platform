@@ -95,7 +95,12 @@ if (process.argv.includes('--built')) {
     }
   createServer((req, res) => {
     if (forWorker(req.url)) return void worker(req, res);
-    const path = decodeURIComponent(new URL(req.url!, 'http://x').pathname);
+    let path: string;
+    try {
+      path = decodeURIComponent(new URL(req.url!, 'http://x').pathname);
+    } catch {
+      return void res.writeHead(400).end();
+    }
     let file = join(DIST, normalize(path));
     if (!file.startsWith(DIST) || !existsSync(file) || statSync(file).isDirectory())
       file = join(DIST, 'index.html');

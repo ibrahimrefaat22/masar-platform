@@ -154,6 +154,61 @@ describe('sign-in', () => {
       ).status,
     ).toBe(401);
   });
+  test('signing out with an expired token still ends the session', async () => {
+    const b = browser();
+    await b.signIn('owner');
+    const copied = [...b.jar].map((c) => c.join('=')).join('; ');
+    local.supabase.expire();
+    await b.ok('POST', '/api/sign-out');
+    expect(b.jar.size).toBe(0);
+    expect((await browser().send('GET', '/api/library', undefined, { cookie: copied })).status).toBe(401);
+    for (const [who, login] of [
+      ['owner', 'owner'],
+      ['instructor', '01000000001'],
+      ['supervisor', 'super.one'],
+    ] as const)
+      await people[who]!.signIn(login);
+  });
+  test('two requests at the moment of renewal both succeed', async () => {
+    const b = browser();
+    await b.signIn('owner');
+    local.supabase.expire();
+    const cookie = [...b.jar].map((c) => c.join('=')).join('; '),
+      ask = () => browser().send('GET', '/api/library', undefined, { cookie });
+    expect([(await ask()).status, (await ask()).status]).toEqual([200, 200]);
+    for (const [who, login] of [
+      ['owner', 'owner'],
+      ['instructor', '01000000001'],
+      ['supervisor', 'super.one'],
+    ] as const)
+      await people[who]!.signIn(login);
+  });
+  test('a wrong key is not called a wrong password, and signs nobody out', async () => {
+    const b = browser();
+    await b.signIn('owner');
+    const key = local.env.SUPABASE_KEY;
+    local.env.SUPABASE_KEY = 'replaced';
+    const seen = [
+      await browser().signIn('owner'),
+      await b.send('GET', '/api/me'),
+      await browser().send('GET', '/api/courses'),
+    ].map((r) => r.status);
+    local.env.SUPABASE_KEY = key;
+    expect(seen).toEqual([502, 502, 502]);
+    expect((await b.send('GET', '/api/me')).status).toBe(200);
+  });
+  test('wrong tries from elsewhere do not keep the owner of the name out', async () => {
+    const used: Record<string, number> = {};
+    local.env.SIGN_IN_LIMIT = {
+      limit: async ({ key }) => ({ success: (used[key] = (used[key] ?? 0) + 1) <= 10 }),
+    };
+    const from = (ip: string, password: string) =>
+      browser().send('POST', '/api/sign-in', { login: 'owner', password }, { 'cf-connecting-ip': ip });
+    for (let i = 0; i < 11; i++) await from('1.1.1.1', 'wrong-password');
+    expect((await from('1.1.1.1', PASSWORD)).status).toBe(429);
+    expect((await from('2.2.2.2', PASSWORD)).status).toBe(200);
+    delete local.env.SIGN_IN_LIMIT;
+  });
   test('a new password closes sessions that are already open, but not the owner who set it', async () => {
     const add = (extra: object) =>
       owner().ok('POST', '/api/owner/staff', {
@@ -291,6 +346,76 @@ test('the daily clean-up stops when the database knows none of the files', async
   expect(quiet).toHaveBeenCalled();
   quiet.mockRestore();
   names.forEach((n) => local.files.store.delete(n));
+});
+
+test('it stops for a small store too, when every old file looks unused', async () => {
+  const quiet = vi.spyOn(console, 'error').mockImplementation(() => {}),
+    list = local.files.list,
+    name = `f/${crypto.randomUUID()}`;
+  await local.files.put(name, new ArrayBuffer(1), { metadata: { at: 0 } });
+  local.files.list = async () => ({ keys: [{ name, metadata: { at: 0 } }], list_complete: true });
+  await local.daily();
+  local.files.list = list;
+  quiet.mockRestore();
+  expect(local.files.store.has(name)).toBe(true);
+  local.files.store.delete(name);
+});
+
+describe('one change at a time', () => {
+  test('order, visibility and stopping change nothing else', async () => {
+    const rows = await owner().ok('GET', '/api/owner/courses');
+    await owner().ok('POST', '/api/owner/courses', { ...rows[0], name_ar: 'اسم جديد' });
+    await owner().ok('POST', '/api/owner/courses/order', { ids: rows.map((c: any) => c.id).reverse() });
+    const now = await owner().ok('GET', '/api/owner/courses');
+    expect(now.map((c: any) => c.id)).toEqual(rows.map((c: any) => c.id).reverse());
+    expect(now.find((c: any) => c.id === rows[0].id).name_ar).toBe('اسم جديد');
+    const show = (id: string) => owner().send('POST', '/api/owner/courses/show', { id, published: true });
+    const res = await show(rows[0].id);
+    expect([res.status, await res.json()]).toEqual([400, { error: 'course_incomplete' }]);
+    expect((await show('no-such')).status).toBe(404);
+    const find = async () =>
+      (await owner().ok('GET', '/api/owner/staff')).find((s: any) => s.login === 'super.one');
+    const person = await find();
+    for (const active of [false, true])
+      await owner().ok('POST', '/api/owner/staff/active', { id: person.id, active });
+    expect(await find()).toEqual(person);
+    expect(
+      (await people.supervisor!.send('POST', '/api/owner/staff/active', { id: person.id, active: true }))
+        .status,
+    ).toBe(403);
+  });
+  test('a new lesson never replaces one that is already there, and an empty one can be deleted', async () => {
+    const add = (extra = {}) =>
+      owner().send('POST', '/api/lesson/save', {
+        course: 'bac-one',
+        term: 1,
+        unit: 9,
+        number: 1,
+        title_ar: '',
+        title_en: '',
+        fresh: true,
+        ...extra,
+      });
+    const made = await (await add()).json();
+    expect((await add({ title_ar: 'غيره' })).status).toBe(409);
+    expect(await (await add({ number: 100 })).json()).toEqual({ error: 'bad_place' });
+    expect((await people.instructor!.send('POST', '/api/lesson/remove', { lesson: made })).status).toBe(403);
+    expect((await owner().send('POST', '/api/lesson/remove', { lesson: made })).status).toBe(200);
+    expect((await owner().send('POST', '/api/lesson/remove', { lesson: made })).status).toBe(404);
+    const res = await owner().send('POST', '/api/lesson/remove', { lesson });
+    expect([res.status, await res.json()]).toEqual([409, { error: 'lesson_has_files' }]);
+  });
+  test('a full store says so', async () => {
+    const quiet = vi.spyOn(console, 'error').mockImplementation(() => {}),
+      put = local.files.put;
+    local.files.put = async () => {
+      throw new Error('KV put() limit exceeded for the day.');
+    };
+    const res = await owner().send('PUT', '/api/file?course=bac-one', WEBP);
+    local.files.put = put;
+    quiet.mockRestore();
+    expect([res.status, await res.json()]).toEqual([503, { error: 'storage_limit' }]);
+  });
 });
 
 describe('owner pages', () => {

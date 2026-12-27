@@ -1,7 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { Link } from 'react-router';
 import { useLoad, type Course } from '../api.ts';
-import { useLanguage } from '../i18n.tsx';
+import { useLanguage, useTitle } from '../i18n.tsx';
 import { useMessage, WhatsApp } from '../parts.tsx';
 import { useScene } from '../scene.ts';
 import type { Phone } from '../scenes/phone.js';
@@ -12,13 +12,6 @@ import { Inside } from './Inside.tsx';
 import { Parents } from './Parents.tsx';
 import { AllQuestions, Questions } from './Questions.tsx';
 import { About, Proof, Session, Start, Team, Why } from './Sections.tsx';
-
-function useTitle(ar: string, en: string) {
-  const { t } = useLanguage();
-  useEffect(() => {
-    document.title = `${t(ar, en)} | ${t('أكاديمية مسار', 'Masar Academy')}`;
-  }, [ar, en, t]);
-}
 
 /** What a page shows while the courses load, when they do not load, and when there are none. */
 function WithCourses({ title, children }: { title: string; children: (courses: Course[]) => ReactNode }) {
@@ -244,6 +237,28 @@ function Contact() {
         </div>
       </div>
     </section>
+  );
+}
+
+/** An address that leads nowhere. */
+export function NoPage() {
+  const { t } = useLanguage();
+  useTitle('الصفحة دي مش موجودة', 'This page does not exist');
+  return (
+    <div className="app">
+      <div className="wrap lone">
+        <h1>{t('الصفحة دي مش موجودة', 'This page does not exist')}</h1>
+        <p>{t('يمكن اللينك قديم أو ناقص حرف.', 'The link may be old, or missing a letter.')}</p>
+        <div className="row">
+          <Link className="btn" to="/">
+            {t('الصفحة الرئيسية', 'Home page')}
+          </Link>
+          <Link className="btn line" to="/courses">
+            {t('شوف الكورسات', 'See the courses')}
+          </Link>
+        </div>
+      </div>
+    </div>
   );
 }
 

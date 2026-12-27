@@ -1,6 +1,6 @@
 import { useCallback, useState } from 'react';
 import { get, post, useLoad } from '../api.ts';
-import { useLanguage } from '../i18n.tsx';
+import { useLanguage, useTitle } from '../i18n.tsx';
 import { Dialog, Icon } from '../parts.tsx';
 import { useScene } from '../scene.ts';
 import { Object3D } from '../site/CoursePage.tsx';
@@ -314,6 +314,7 @@ function Editor({
 }
 
 export function Accounts() {
+  useTitle('الحسابات', 'Accounts');
   const { t, lang } = useLanguage(),
     me = useMe()!,
     toast = useToast(),
@@ -343,7 +344,7 @@ export function Accounts() {
     setFailed(undefined);
     setBusy(p.id);
     try {
-      await post('owner/staff', { ...p, active: !p.active });
+      await post('owner/staff/active', { id: p.id, active: !p.active });
       await again();
       toast(
         p.active

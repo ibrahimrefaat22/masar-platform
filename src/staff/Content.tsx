@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { post, useLoad } from '../api.ts';
-import { useLanguage } from '../i18n.tsx';
+import { useLanguage, useTitle } from '../i18n.tsx';
 import { Dialog, Icon } from '../parts.tsx';
 import { FilePanel } from './FilePanel.tsx';
 import { forgetCovers } from './Home.tsx';
@@ -50,6 +50,7 @@ function LessonForm({
         title_ar: f.get('ar'),
         title_en: f.get('en'),
         form: f.get('form') ?? '',
+        fresh: !line,
       });
       toast(t('اتحفظ', 'Saved'));
       await onSaved(made);
@@ -125,6 +126,47 @@ function LessonForm({
 }
 
 type Line = LibraryCourse['lessons'][number];
+
+/** Takes away a place that was added by mistake. The second press does it. */
+function Remove({ line, name, onDone }: { line: Line; name: string; onDone: () => void }) {
+  const { t } = useLanguage(),
+    toast = useToast(),
+    [sure, setSure] = useState(false),
+    [busy, setBusy] = useState(false),
+    [error, setError] = useState<unknown>();
+  const go = async () => {
+    if (!sure) return setSure(true);
+    setBusy(true);
+    try {
+      await post('lesson/remove', { lesson: line.id });
+      toast(t(`${name} اتمسح`, `${name} was deleted`));
+      onDone();
+    } catch (e) {
+      setError(e);
+      setBusy(false);
+      setSure(false);
+    }
+  };
+  return (
+    <>
+      {error !== undefined && (
+        <p className="err" role="alert">
+          {t(...explain(error))}
+        </p>
+      )}
+      <div className="row">
+        <button type="button" className={`btn${sure ? '' : ' line'}`} disabled={busy} onClick={go}>
+          {sure ? t('أيوه، امسحه', 'Yes, delete it') : t(`امسح ${name}`, `Delete ${name}`)}
+        </button>
+        {sure && !busy && (
+          <button type="button" className="btn line" onClick={() => setSure(false)}>
+            {t('لا، سيبه', 'No, keep it')}
+          </button>
+        )}
+      </div>
+    </>
+  );
+}
 const missing = (l: Line) => [
   ...KINDS[l.sort].filter((k) => !l.files[k]),
   ...(l.sort !== 'review' && !l.form ? ['form' as const] : []),
@@ -215,6 +257,7 @@ function Opened({
   name,
   start,
   onChange,
+  onRemoved,
   onClose,
 }: {
   course: LibraryCourse;
@@ -222,6 +265,7 @@ function Opened({
   name: string;
   start: Kind | 'about';
   onChange: (kind: Kind | 'about') => Promise<unknown>;
+  onRemoved: () => void;
   onClose: () => void;
 }) {
   const { t, lang } = useLanguage(),
@@ -286,6 +330,7 @@ function Opened({
             <>
               <h3>{about}</h3>
               <LessonForm course={course.id} term={line.term} line={line} onSaved={() => onChange('about')} />
+              {!Object.keys(line.files).length && <Remove line={line} name={name} onDone={onRemoved} />}
             </>
           ) : (
             <>
@@ -581,6 +626,10 @@ function Desk({ courses, again }: { courses: LibraryCourse[]; again: () => Promi
           name={rowName(line, course.unit)}
           start={open.kind}
           onChange={changed}
+          onRemoved={() => {
+            setOpen(undefined);
+            void again();
+          }}
           onClose={() => setOpen(undefined)}
         />
       )}
@@ -633,6 +682,7 @@ function Desk({ courses, again }: { courses: LibraryCourse[]; again: () => Promi
 }
 
 export function Content() {
+  useTitle('المحتوى', 'Content');
   const { t } = useLanguage(),
     me = useMe()!,
     { data, error, again } = useLoad(useCallback(loadLibrary, [])),

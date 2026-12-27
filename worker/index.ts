@@ -37,9 +37,13 @@ const routes: Record<string, Handler> = {
     const login = normalizeLogin(text(body.login)),
       password = text(body.password, 72);
     const from = request.headers.get('cf-connecting-ip') ?? 'local';
-    for (const key of [`ip:${from}`, `login:${login}`])
-      if (env.SIGN_IN_LIMIT && !(await env.SIGN_IN_LIMIT.limit({ key })).success)
-        throw new Fail(429, 'slow_down');
+    // the limit on a name alone is loose, or anyone who knows the name could keep its owner out
+    for (const [limit, key] of [
+      [env.SIGN_IN_LIMIT, `ip:${from}`],
+      [env.SIGN_IN_LIMIT, `login:${login} ip:${from}`],
+      [env.NAME_LIMIT, `login:${login}`],
+    ] as const)
+      if (limit && !(await limit.limit({ key })).success) throw new Fail(429, 'slow_down');
     const tokens = login && password ? await signIn(env, loginToEmail(login), password) : null;
     if (!tokens) throw new Fail(401, 'wrong_sign_in');
     session.start(tokens);
@@ -52,10 +56,8 @@ const routes: Record<string, Handler> = {
     }
     return me;
   },
-  'POST /api/sign-out': async ({ env, session }) => {
-    const token = session.token;
-    session.end();
-    if (token) await signOut(env, token).catch(() => {});
+  'POST /api/sign-out': async ({ session }) => {
+    await session.signOut().catch(() => {});
     return null;
   },
   'GET /api/me': async ({ session }) => {
@@ -81,7 +83,10 @@ const routes: Record<string, Handler> = {
       title_ar: text(b.title_ar),
       title_en: text(b.title_en),
       form: text(b.form ?? '', 300),
+      fresh: b.fresh === true,
     }),
+  'POST /api/lesson/remove': ({ session, body }) =>
+    session.rpc('remove_lesson', { lesson: uuid(body.lesson) }),
   'POST /api/versions': ({ session, body: b }) =>
     session.rpc('versions', {
       course: text(b.course),
@@ -99,7 +104,10 @@ const routes: Record<string, Handler> = {
     const data = await request.arrayBuffer(),
       type = identify(data),
       id = crypto.randomUUID();
-    await env.FILES.put(fileKey(id), data, { metadata: { at: Date.now() } });
+    await env.FILES.put(fileKey(id), data, { metadata: { at: Date.now() } }).catch((e: unknown) => {
+      console.error('storage', e instanceof Error ? e.message : 'error');
+      throw new Fail(503, 'storage_limit');
+    });
     return { id, type, size: data.byteLength };
   },
   'POST /api/versions/add': async ({ env, session, body: b, wait }) => {
@@ -121,7 +129,15 @@ const routes: Record<string, Handler> = {
 
   'GET /api/owner/courses': ({ session }) => session.rpc('owner_courses'),
   'POST /api/owner/courses': ({ session, body }) => session.rpc('save_course', { course: body }),
+  'POST /api/owner/courses/order': ({ session, body: b }) => {
+    if (!Array.isArray(b.ids) || b.ids.length > 200) throw new Fail(400, 'bad_request');
+    return session.rpc('order_courses', { ids: b.ids.map((i) => text(i)) });
+  },
+  'POST /api/owner/courses/show': ({ session, body: b }) =>
+    session.rpc('show_course', { course: text(b.id), published: b.published === true }),
   'GET /api/owner/staff': ({ session }) => session.rpc('staff_list'),
+  'POST /api/owner/staff/active': ({ session, body: b }) =>
+    session.rpc('switch_staff', { person: uuid(b.id), active: b.active === true }),
   'POST /api/owner/staff': async ({ env, session, body: b }) => {
     await session.rpc('staff_list'); // refuses everyone but the owner before an account is touched
     const details = {
@@ -251,7 +267,7 @@ async function daily(env: Env) {
     cursor = page.list_complete ? undefined : page.cursor;
   } while (cursor);
   // an empty or wrong database would make every file look unused
-  if (unused.length > 100 && unused.length > seen / 2)
+  if (unused.length && (unused.length === seen || (unused.length > 100 && unused.length > seen / 2)))
     return console.error('clean-up stopped: most files look unused', unused.length, seen);
   await removeFiles(env, unused);
 }

@@ -132,11 +132,6 @@ export default function Staff() {
       removeEventListener('online', ask);
     };
   }, [ask]);
-  // again after signing in, because the sign-in page and the site behind it have titles of their own
-  const isIn = !!me;
-  useEffect(() => {
-    document.title = t('مسار للمهندسين', 'Masar for instructors');
-  }, [isIn, t]);
   // shown above an open dialog too
   useEffect(() => {
     const box = note.current;
@@ -200,17 +195,6 @@ export default function Staff() {
             <Route path="/content" element={page(<Content />, !!person && person.role !== 'instructor')} />
             <Route path="/manage-courses" element={page(<CourseEditor />, person?.role === 'owner')} />
             <Route path="/accounts" element={page(<Accounts />, person?.role === 'owner')} />
-            <Route
-              path="*"
-              element={
-                <main className="wrap lone">
-                  <h1>{t('الصفحة دي مش موجودة', 'This page does not exist')}</h1>
-                  <Link className="btn" to="/">
-                    {t('الصفحة الرئيسية', 'Home page')}
-                  </Link>
-                </main>
-              }
-            />
           </Routes>
           <div id="toast" ref={note} popover="manual" role="status" className={toast ? 'on' : ''}>
             {toast}

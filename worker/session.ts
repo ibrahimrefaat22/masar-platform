@@ -1,5 +1,5 @@
 import { Fail, type Env } from './env.ts';
-import { refresh, rpc, type Tokens } from './supabase.ts';
+import { refresh, rpc, signOut, type Tokens } from './supabase.ts';
 
 const ACCESS = '__Host-masar-a',
   REFRESH = '__Host-masar-r',
@@ -35,6 +35,18 @@ export class Session {
   end() {
     this.now = {};
     this.cookies.push(cookie(ACCESS, '', 0), cookie(REFRESH, '', 0));
+  }
+
+  /** Ends the session on the server too. An access token that has expired cannot do that, so it is renewed first. */
+  async signOut() {
+    const { access } = this.now;
+    try {
+      if (access && !(await signOut(this.env, access)) && (await this.renew()))
+        await signOut(this.env, this.now.access!);
+    } finally {
+      this.cookies.length = 0;
+      this.end();
+    }
   }
 
   private renew() {

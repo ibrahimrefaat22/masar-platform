@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useBlocker, useNavigate, useSearchParams } from 'react-router';
 import { get, post, useLoad, type CourseType } from '../api.ts';
-import { useLanguage } from '../i18n.tsx';
+import { useLanguage, useTitle } from '../i18n.tsx';
 import { Dialog, Icon, Segments } from '../parts.tsx';
 import { useScene } from '../scene.ts';
 import { Object3D } from '../site/CoursePage.tsx';
@@ -31,12 +31,12 @@ function Street({ rows, again }: { rows: Row[]; again: () => Promise<unknown> })
     signal.throwIfAborted();
     mountShelf(el, { signal });
   }, objects);
-  const save = async (next: Row[], changed: Row[], said: string) => {
+  const save = async (next: Row[], send: () => Promise<unknown>, said: string) => {
     setList(next);
     setError(undefined);
     setBusy(true);
     try {
-      for (const c of changed) await post('owner/courses', c);
+      await send();
       toast(said);
     } catch (e) {
       setError(e);
@@ -51,7 +51,7 @@ function Street({ rows, again }: { rows: Row[]; again: () => Promise<unknown> })
     const next = moved(list, from, to).map((c, position) => ({ ...c, position }));
     void save(
       next,
-      next.filter((c) => list.find((o) => o.id === c.id)!.position !== c.position),
+      () => post('owner/courses/order', { ids: next.map((c) => c.id) }),
       t(
         `${nameOf(list[from]!)} بقى رقم ${to + 1} في الموقع`,
         `${nameOf(list[from]!)} is now number ${to + 1} on the site`,
@@ -62,7 +62,7 @@ function Street({ rows, again }: { rows: Row[]; again: () => Promise<unknown> })
     const now = { ...c, published: !c.published };
     void save(
       list.map((o) => (o === c ? now : o)),
-      [now],
+      () => post('owner/courses/show', { id: c.id, published: now.published }),
       now.published
         ? t(`${nameOf(c)} بقى ظاهر في الموقع`, `${nameOf(c)} is on the site now`)
         : t(`${nameOf(c)} اختفى من الموقع`, `${nameOf(c)} is off the site now`),
@@ -590,6 +590,7 @@ function Maker({ row, rows, again }: { row?: Row; rows: Row[]; again: () => Prom
 }
 
 export function CourseEditor() {
+  useTitle('الكورسات', 'Courses');
   const { t } = useLanguage(),
     [query] = useSearchParams(),
     { data, error, again } = useLoad(useCallback(() => get<Row[]>('owner/courses'), [])),

@@ -225,6 +225,14 @@ describe('changing content', () => {
     ).toEqual([seen[1]]);
   });
 
+  test('an upload never removes the version that was in use until then', async () => {
+    const list = () =>
+      as('supervisor', 'versions', { course: 'bac-one', lesson: id['bac-one'], kind: 'slides' });
+    const old = (await list()).at(-1);
+    await as('supervisor', 'restore_version', { version: old.id });
+    await upload('supervisor', 'bac-one', [image()]);
+    expect((await list()).map((v: any) => v.number)).toContain(old.number);
+  });
   test('slides are pictures and papers are PDF', async () => {
     await denied(upload('owner', 'bac-two', [pdf()]), 'PT400');
     await denied(upload('owner', 'bac-two', [image()], 'exam'), 'PT400');

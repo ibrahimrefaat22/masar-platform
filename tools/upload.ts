@@ -186,6 +186,11 @@ const memory = (existsSync(memoryFile) ? JSON.parse(readFileSync(memoryFile, 'ut
 >;
 const sent = (memory[site] ??= {}),
   remember = () => writeFileSync(memoryFile, JSON.stringify(memory, null, 1));
+// Cloudflare counts a day from midnight UTC, and so does this
+const today = new Date().toISOString().slice(0, 10),
+  before = sent['(files today)']?.split(' ') ?? [];
+let files = before[0] === today ? Number(before[1]) : 0;
+const already = files;
 const id = (j: Job) => `${j.course} ${spot(j)} ${j.kind}`;
 const todo = jobs.filter((j) => {
   const line = lines.get(`${j.course} ${spot(j)}`),
@@ -244,8 +249,7 @@ const unpack = (zip: string) => {
   return open.get(zip)!;
 };
 
-let files = 0,
-  bytes = 0,
+let bytes = 0,
   failed = 0,
   waiting = 0;
 try {
@@ -290,6 +294,7 @@ try {
       for (const d of data) {
         stored.push(await call('PUT', `file?course=${job.course}`, d));
         files++;
+        sent['(files today)'] = `${today} ${files}`;
         bytes += d.byteLength;
       }
       await call('POST', 'versions/add', {
@@ -302,7 +307,10 @@ try {
       remember();
     } catch (e) {
       failed++;
+      remember();
       console.log(`  failed: ${id(job)}: ${(e as Error).message}`);
+      // nothing more will be accepted today
+      if ((e as Error).message.endsWith('storage_limit')) break;
     }
   }
 } finally {
@@ -310,6 +318,6 @@ try {
   rmSync(work, { recursive: true, force: true });
 }
 console.log(
-  `Sent ${files} files, ${(bytes / 1048576).toFixed(1)} MB.${waiting ? ` ${waiting} items wait for the next run: the daily limit is ${option.limit} files.` : ''}`,
+  `Sent ${files - already} files, ${(bytes / 1048576).toFixed(1)} MB.${waiting ? ` ${waiting} items wait for tomorrow: the daily limit is ${option.limit} files.` : ''}`,
 );
 process.exit(failed || problems.length ? 1 : 0);

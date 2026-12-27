@@ -37,7 +37,7 @@ npx wrangler login
 npx wrangler kv namespace create FILES
 ```
 
-3. In `wrangler.jsonc`, replace the KV id with the one printed, and `SUPABASE_URL` and `SUPABASE_KEY` with the values from Supabase. These three are not secret.
+3. In `wrangler.jsonc`, replace the KV id with the one printed, and `SUPABASE_URL` with the project URL from Supabase.
 
 ## 4. First release
 
@@ -52,16 +52,20 @@ npx wrangler deploy
 ```
 
 ```bash
+npx wrangler secret put SUPABASE_KEY
+```
+
+```bash
 npx wrangler secret put SUPABASE_SECRET_KEY
 ```
 
-The last command asks for the secret key and stores it encrypted at Cloudflare.
+The last two commands ask for the publishable key and the secret key, and store them encrypted at Cloudflare. The publishable key is not dangerous, but only the server uses it: in a public repository it would let anyone try passwords at Supabase without the limits of this site.
 
 ## 5. Content
 
 1. Sign in, open Courses, and add the courses with real prices, ages and session counts. A course stays hidden until **Visible on the site** is on.
 2. Send all lessons at once with the bulk upload in the [content guide](CONTENT.md), using the site's address. Single files can be added on the Content page.
-3. Cloudflare's free plan accepts 1,000 stored files a day and 1 GB in all. The current content is about 850 files and 210 MB, so it fits in one day. The upload stops at 950 files and continues on the next run.
+3. Cloudflare's free plan accepts 1,000 stored files a day and 1 GB in all. The current content is about 850 files and 210 MB, so it fits in one day. The upload stops at 950 files in one day and continues when it is run on the next day.
 
 ## 6. Check after the first release
 
@@ -71,6 +75,8 @@ The last command asks for the secret key and stores it encrypted at Cloudflare.
 - Stop a test account. It must lose access at once.
 - Change the password of a test account that is signed in elsewhere. It must be signed out.
 - Open the site on a mid-range phone on mobile data. The words and the main button should appear within 2.5 seconds.
+
+If a new account answers "Another account uses this name" and the name is not in the accounts list, a failure left half of it behind: delete that user in Supabase under **Authentication, Users** and add the account again.
 
 ## 7. Backups
 

@@ -7,6 +7,8 @@
 }
 .parents .scene {
   height: min(86vh, 760px);
+  /* the shadow of the phone fades out before the edge of the picture */
+  mask-image: linear-gradient(90deg, transparent, #000 3%, #000 92%, transparent);
 }
 main > #parents {
   padding-block: clamp(40px, 5vw, 72px);

@@ -8,7 +8,15 @@ import { Broken } from './Broken.tsx';
 import { LanguageProvider } from './i18n.tsx';
 import { CoursePage } from './site/CoursePage.tsx';
 import { Home } from './site/Home.tsx';
-import { AboutPage, BacPage, ContactPage, CoursesPage, ParentsPage, QuestionsPage } from './site/Pages.tsx';
+import {
+  AboutPage,
+  BacPage,
+  ContactPage,
+  CoursesPage,
+  NoPage,
+  ParentsPage,
+  QuestionsPage,
+} from './site/Pages.tsx';
 import { Privacy } from './site/Privacy.tsx';
 import { Site } from './site/Site.tsx';
 
@@ -21,6 +29,16 @@ addEventListener('vite:preloadError', (e) => {
 });
 
 const Staff = lazy(() => import('./staff/Staff.tsx'));
+const STAFF = [
+  '/sign-in',
+  '/home',
+  '/lessons',
+  '/lessons/:id',
+  '/teach/:id',
+  '/content',
+  '/manage-courses',
+  '/accounts',
+];
 const router = createBrowserRouter([
   {
     element: <Site />,
@@ -35,16 +53,17 @@ const router = createBrowserRouter([
       { path: '/faq', element: <QuestionsPage /> },
       { path: '/contact', element: <ContactPage /> },
       { path: '/privacy', element: <Privacy /> },
+      { path: '*', element: <NoPage /> },
     ],
   },
   {
-    path: '*',
     element: (
       <Suspense>
         <Staff />
       </Suspense>
     ),
     errorElement: <Broken />,
+    children: STAFF.map((path) => ({ path })),
   },
 ]);
 

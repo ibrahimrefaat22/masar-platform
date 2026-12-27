@@ -25,7 +25,7 @@ const json = (status: number, body?: unknown) =>
 
 export function localSupabase(db: PGlite) {
   const access = new Map<string, { user: string; session: string; until: number }>(),
-    renewals = new Map<string, { user: string; session: string }>();
+    renewals = new Map<string, { user: string; session: string; until?: number }>();
   let lifetime = 3600_000;
   const issue = async (user: string, session?: string) => {
     session ??= (
@@ -50,8 +50,10 @@ export function localSupabase(db: PGlite) {
         const from = renewals.get(body.refresh_token),
           alive =
             from &&
+            (from.until ?? Infinity) > Date.now() &&
             (await db.query('select 1 from auth.sessions where id = $1', [from.session])).rows.length > 0;
-        renewals.delete(body.refresh_token);
+        // like the real service: two requests at the same moment may use one token
+        if (from) from.until ??= Date.now() + 10_000;
         return from && alive
           ? issue(from.user, from.session)
           : json(400, { error_code: 'refresh_token_not_found' });
@@ -66,8 +68,9 @@ export function localSupabase(db: PGlite) {
     }
     if (url.pathname === '/auth/v1/logout') {
       // like the real service: the session goes, the access token itself stays valid until it expires
-      const from = bearer && access.get(bearer);
-      if (from) await db.query('delete from auth.sessions where id = $1', [from.session]);
+      const from = bearer ? access.get(bearer) : undefined;
+      if (!from || from.until < Date.now()) return json(403, { error_code: 'bad_jwt' });
+      await db.query('delete from auth.sessions where id = $1', [from.session]);
       return json(204);
     }
 

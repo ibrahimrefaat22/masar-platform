@@ -1,5 +1,4 @@
-import { useEffect } from 'react';
-import { useLanguage, type Words } from '../i18n.tsx';
+import { useLanguage, useTitle, type Words } from '../i18n.tsx';
 
 const PARTS: [Words, Words][] = [
   [
@@ -41,9 +40,7 @@ const PARTS: [Words, Words][] = [
 
 export function Privacy() {
   const { t } = useLanguage();
-  useEffect(() => {
-    document.title = t('الخصوصية | أكاديمية مسار', 'Privacy | Masar Academy');
-  }, [t]);
+  useTitle('الخصوصية', 'Privacy');
   return (
     <div className="app">
       <div className="wrap privacy">

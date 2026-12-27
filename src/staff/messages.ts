@@ -28,6 +28,26 @@ const TEXT: Record<string, [ar: string, en: string]> = {
     'البيانات اتحفظت، بس الباسورد ما اتغيّرش. جرّب تاني.',
     'The details were saved, but the password did not change. Try again.',
   ],
+  bad_place: ['رقم الوحدة والدرس من 1 لـ 99.', 'The unit and lesson numbers go from 1 to 99.'],
+  lesson_has_files: [
+    'فيه ملفات اترفعت هنا قبل كده، فما ينفعش يتمسح.',
+    'Files were uploaded here before, so it cannot be deleted.',
+  ],
+  no_lesson: ['الدرس ده مش موجود. حمّل الصفحة تاني.', 'This lesson does not exist. Load the page again.'],
+  no_version: ['النسخة دي اتمسحت. حمّل الصفحة تاني.', 'This version was removed. Load the page again.'],
+  wrong_kind: ['الملف ده مالوش مكان هنا.', 'This file has no place here.'],
+  storage_limit: [
+    'التخزين مش بيقبل ملفات دلوقتي. لو رفعت كتير النهارده، كمّل بكره.',
+    'The storage takes no more files now. If you uploaded many today, go on tomorrow.',
+  ],
+  database_unavailable: [
+    'السيرفر مش بيرد. جرّب تاني بعد شوية.',
+    'The server does not answer. Try again in a while.',
+  ],
+  sign_in_unavailable: [
+    'الدخول واقف دلوقتي. جرّب تاني بعد شوية.',
+    'Sign-in is not working now. Try again in a while.',
+  ],
   lesson_exists: [
     'الدرس ده موجود في الترم ده. افتحه من وحدته.',
     'This lesson is already in this term. Open it from its unit.',

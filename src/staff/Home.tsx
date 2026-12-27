@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { post, useLoad } from '../api.ts';
-import { useLanguage } from '../i18n.tsx';
+import { useLanguage, useTitle } from '../i18n.tsx';
 import { Icon, Segments } from '../parts.tsx';
 import { useScene } from '../scene.ts';
 import { Kept, loadLibrary } from './Library.tsx';
@@ -292,6 +292,7 @@ function Progress({ courses }: { courses: LibraryCourse[] }) {
 
 /** The first page after signing in. */
 export function Home() {
+  useTitle('الرئيسية', 'Home');
   const { t } = useLanguage(),
     me = useMe(),
     { data, error, again } = useLoad(useCallback(loadLibrary, []), 'library');

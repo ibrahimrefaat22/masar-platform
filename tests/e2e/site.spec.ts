@@ -222,6 +222,15 @@ test('the bar opens the main pages and marks the open one, and the footer opens 
   expect(seen).toEqual([]);
 });
 
+test('an address that leads nowhere keeps the bar and offers a way on', async ({ page }) => {
+  await page.goto('/no-such-page');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('الصفحة دي مش موجودة');
+  await expect(page).toHaveTitle('الصفحة دي مش موجودة | أكاديمية مسار');
+  await expect(page.locator('header.bar')).toBeVisible();
+  await page.locator('main').getByRole('link', { name: 'شوف الكورسات' }).click();
+  await expect(page).toHaveURL(/\/courses$/);
+});
+
 test('the menu on a phone works from a course page', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 800 });
   const seen = problems(page);

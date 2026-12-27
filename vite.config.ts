@@ -7,5 +7,5 @@ const site = (process.env.VITE_SITE ?? '').replace(/\/$/, '');
 export default defineConfig({
   plugins: [react(), { name: 'site-address', transformIndexHtml: (html) => html.replaceAll('%SITE%', site) }],
   build: { target: 'es2022', sourcemap: false, chunkSizeWarningLimit: 700 },
-  test: { include: ['tests/{unit,db,api}/**/*.test.ts'], testTimeout: 20000 },
+  test: { include: ['tests/{unit,db,api}/**/*.test.ts'], testTimeout: 20000, hookTimeout: 60000 },
 });
