@@ -201,12 +201,16 @@ const PAGES: [string, string, string][] = [
   ['تواصل معنا', '/contact', 'تواصل معنا'],
 ];
 
-test('the menu opens every page and marks the open one', async ({ page }) => {
+test('the bar opens the main pages and marks the open one, and the footer opens the rest', async ({
+  page,
+}) => {
   const seen = problems(page);
   await page.goto('/');
-  const menu = page.locator('header nav');
-  await expect(menu.locator('[aria-current=page]')).toHaveText('الرئيسية');
+  const bar = page.locator('header nav');
+  await expect(bar.locator('[aria-current=page]')).toHaveText('الرئيسية');
+  await expect(bar.locator('.links a')).toHaveCount(5);
   for (const [name, path, title] of PAGES) {
+    const menu = (await bar.getByRole('link', { name, exact: true }).count()) ? bar : page.locator('footer');
     await page.evaluate(() => scrollTo({ top: 600, behavior: 'instant' }));
     await menu.getByRole('link', { name, exact: true }).click();
     await expect(page.getByRole('heading', { level: 1, name: title })).toBeInViewport();
@@ -246,7 +250,7 @@ test('a long page has a way back to its top, and Back returns to the same place'
   await expect(page.locator('footer')).toContainText('بايثون');
   await page.evaluate(() => scrollTo({ top: 3000, behavior: 'instant' }));
   await expect.poll(() => page.evaluate(() => scrollY)).toBe(3000);
-  await page.locator('header nav').getByRole('link', { name: 'الأسئلة الشائعة' }).click();
+  await page.locator('header nav').getByRole('link', { name: 'تواصل معنا' }).click();
   await expect(page.getByRole('heading', { level: 1 })).toBeInViewport();
   await page.goBack();
   await expect.poll(() => page.evaluate(() => scrollY)).toBe(3000);
@@ -278,17 +282,12 @@ test('sections without real content are not shown, and answers open', async ({ p
   await expect(page.getByRole('heading', { level: 1, name: 'الخصوصية' })).toBeInViewport();
 });
 
-test('the page opens on the name of the academy, and one gesture or key goes to the next part', async ({
+test('the page opens on the name of the academy, and scrolling passes the first screen without a stop', async ({
   page,
 }) => {
   test.slow();
   const seen = problems(page),
-    top = () =>
-      page.evaluate(() => {
-        const y = document.querySelector('#who')!.getBoundingClientRect().top,
-          bar = document.querySelector<HTMLElement>('.bar')!.offsetHeight;
-        return Math.abs(y - bar) < 2 ? 1 : scrollY;
-      });
+    top = () => page.evaluate(() => scrollY);
   await page.goto('/');
   await expect(
     page.getByRole('heading', { level: 1, name: 'بيستخدم التكنولوجيا؟ خلّيه يعملها.' }),
@@ -296,29 +295,27 @@ test('the page opens on the name of the academy, and one gesture or key goes to 
   await expect(page.locator('h1')).toHaveCount(1);
   await page.locator('#open canvas').waitFor();
   await expect(page.locator('#open.told')).toBeVisible({ timeout: 15_000 });
-  await page.keyboard.press('ArrowDown');
-  await expect.poll(top, { timeout: 15_000 }).toBe(1);
-  await page.keyboard.press('ArrowUp');
-  await expect.poll(top, { timeout: 15_000 }).toBe(0);
   await page.mouse.move(600, 400);
-  await page.mouse.wheel(0, 300);
-  await expect.poll(top, { timeout: 15_000 }).toBe(1);
-  await expect(page.getByRole('heading', { name: 'مسار: يبدأ صغير ويوصل للبكالوريا' })).toBeInViewport();
+  // a small move stays where the visitor left it
+  await page.mouse.wheel(0, 120);
+  await expect.poll(top).toBe(120);
+  await page.waitForTimeout(600);
+  expect(await top()).toBe(120);
+  // one long gesture with no pause goes on through the page
+  for (let i = 0; i < 30; i++) await page.mouse.wheel(0, 100);
+  await expect.poll(top, { timeout: 15_000 }).toBe(3120);
+  for (let i = 0; i < 40; i++) await page.mouse.wheel(0, -100);
+  await expect.poll(top, { timeout: 15_000 }).toBe(0);
   expect(seen).toEqual([]);
 });
 
-test('with a finger, a short swipe goes to the next part, and the button and the menu open their page', async ({
+test('with a finger, a swipe moves the page as far as the finger goes, and the button and the menu open their page', async ({
   browser,
 }) => {
   test.slow();
   const page = await (
-      await browser.newContext({ viewport: { width: 390, height: 800 }, isMobile: true, hasTouch: true })
-    ).newPage(),
-    at = (part: string) =>
-      page.evaluate(
-        (s) => Math.abs(Math.round(document.querySelector(s)!.getBoundingClientRect().top)),
-        part,
-      );
+    await browser.newContext({ viewport: { width: 390, height: 800 }, isMobile: true, hasTouch: true })
+  ).newPage();
   await page.goto('/');
   await expect(page.locator('#open.told')).toBeVisible({ timeout: 15_000 });
   // the button rises into its place while it appears. On a slow device an early tap would land where it was
@@ -330,14 +327,18 @@ test('with a finger, a short swipe goes to the next part, and the button and the
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('إنت كولي أمر هتتابع إزاي؟');
   await page.getByRole('link', { name: 'مسار، الصفحة الرئيسية' }).tap();
   await expect(page.locator('#open.told')).toBeVisible({ timeout: 15_000 });
-  const finger = await page.context().newCDPSession(page);
+  const finger = await page.context().newCDPSession(page),
+    top = () => page.evaluate(() => scrollY);
   await finger.send('Input.synthesizeScrollGesture', {
     x: 200,
     y: 600,
     yDistance: -120,
+    preventFling: true,
     gestureSourceType: 'touch',
   });
-  await expect.poll(() => at('#who'), { timeout: 15_000 }).toBeLessThan(90);
+  await expect.poll(top, { timeout: 15_000 }).toBeGreaterThan(80);
+  await page.waitForTimeout(600);
+  expect(await top()).toBeLessThan(140);
   await page.context().close();
 });
 

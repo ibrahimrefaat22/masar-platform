@@ -8,12 +8,6 @@ main > #open {
   overflow: hidden;
   background: #e6eddf;
 }
-@media (pointer: coarse) {
-  /* here the page finishes a swipe itself (Opening.tsx). The snap of the browser would pull it back */
-  html:has(body.on-open) {
-    scroll-snap-type: none;
-  }
-}
 #open canvas {
   position: absolute;
   inset: 0;

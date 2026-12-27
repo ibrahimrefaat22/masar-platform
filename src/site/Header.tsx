@@ -7,21 +7,22 @@ import { Dialog, Icon, WhatsApp } from '../parts.tsx';
 import { ACADEMY } from './academy.ts';
 import { loadCourses } from './catalog.ts';
 
-const PAGES: [path: string, label: Words][] = [
+/** The bar holds the main pages only. The menu of a phone and the footer hold them all. */
+const PAGES: [path: string, label: Words, extra?: true][] = [
   ['/', ['الرئيسية', 'Home']],
   ['/about', ['عن مسار', 'About']],
   ['/courses', ['الكورسات', 'Courses']],
   ['/baccalaureate', ['البكالوريا', 'Baccalaureate']],
-  ['/parents', ['أولياء الأمور', 'Parents']],
-  ['/faq', ['الأسئلة الشائعة', 'FAQ']],
+  ['/parents', ['أولياء الأمور', 'Parents'], true],
+  ['/faq', ['الأسئلة الشائعة', 'FAQ'], true],
   ['/contact', ['تواصل معنا', 'Contact']],
 ];
 
 /** Links to the public pages. The open one is marked with `aria-current`. */
-function Pages({ className }: { className?: string }) {
+function Pages({ main = false }: { main?: boolean }) {
   const { t } = useLanguage();
-  return PAGES.map(([path, label]) => (
-    <NavLink key={path} className={className} to={path} end={path === '/'} viewTransition>
+  return PAGES.filter(([, , extra]) => !main || !extra).map(([path, label]) => (
+    <NavLink key={path} to={path} end={path === '/'} viewTransition>
       {t(...label)}
     </NavLink>
   ));
@@ -50,12 +51,17 @@ export function Header() {
       </Link>
       <nav aria-label={t('صفحات الموقع', 'Pages')}>
         <div className="opt links">
-          <Pages />
+          <Pages main />
         </div>
-        {!isHere() && <MyPage className="opt mine" />}
         <button type="button" lang={lang === 'en' ? 'ar' : 'en'} onClick={toggle}>
           {lang === 'en' ? 'عربي' : 'English'}
         </button>
+        {!isHere() && (
+          <Link className="opt door" viewTransition to="/sign-in">
+            <Icon name="person" />
+            <span className="vh">{t('دخول المهندسين', 'Instructor sign-in')}</span>
+          </Link>
+        )}
         {isHere() ? (
           <Link className="cta" viewTransition to="/home">
             {t('صفحتي', 'My page')}

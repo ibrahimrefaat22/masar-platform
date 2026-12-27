@@ -25,13 +25,12 @@
   display: flex;
   gap: 2px;
 }
-.bar .links a,
-.bar > nav .mine {
+.bar .links a {
   flex: none;
   display: inline-flex;
   align-items: center;
   min-height: 44px;
-  padding: 0 clamp(7px, 0.75vw, 11px);
+  padding: 0 clamp(10px, 1.2vw, 18px);
   border-radius: 999px;
   font-size: 16px;
   white-space: nowrap;
@@ -41,16 +40,23 @@
   background: rgb(10 10 10/0.06);
 }
 .bar .links a[aria-current] {
-  background: var(--ink);
-  color: #fff;
+  background: rgb(10 10 10/0.08);
 }
-@media (max-width: 1400px) {
-  .bar > nav {
-    gap: 10px;
-  }
-  .bar > nav .cta {
-    padding-inline: 16px;
-  }
+.bar .door {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border-radius: 999px;
+  margin-inline: -14px -10px;
+}
+.bar .door:hover {
+  background: rgb(10 10 10/0.06);
+}
+.bar .door svg.ic {
+  width: 22px;
+  height: 22px;
 }
 @media (max-width: 720px) {
   .bar {
@@ -67,7 +73,7 @@
 .float {
   display: none;
 }
-@media (max-width: 1279px) {
+@media (max-width: 1000px) {
   .bar nav .opt {
     display: none;
   }

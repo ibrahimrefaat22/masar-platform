@@ -4,6 +4,7 @@ import { useLanguage } from './i18n.tsx';
 
 const ICONS = {
   menu: 'M4 7h16M4 12h16M4 17h16',
+  person: 'M12 4a4 4 0 1 0 0 8a4 4 0 1 0 0-8M4.5 20.5a7.5 7.5 0 0 1 15 0',
   chat: 'M4 5h16v11h-9l-4 4v-4H4z',
   down: 'M12 4v11M7 11l5 5 5-5M5 20h14',
   eye: 'M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zM12 9a3 3 0 1 0 0 6a3 3 0 1 0 0-6',

@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { Link } from 'react-router';
 import { useLanguage, type Words } from '../i18n.tsx';
 import { WhatsApp } from '../parts.tsx';
 import { useScene } from '../scene.ts';
@@ -61,7 +62,14 @@ export function Parents({ page = false }: { page?: boolean }) {
               </li>
             ))}
           </ul>
-          <WhatsApp className="btn">{t('اسأل الأكاديمية', 'Ask the academy')}</WhatsApp>
+          <div className="row">
+            <WhatsApp className="btn">{t('اسأل الأكاديمية', 'Ask the academy')}</WhatsApp>
+            {!page && (
+              <Link className="btn line" viewTransition to="/parents">
+                {t('أسئلة أولياء الأمور', 'Questions parents ask')}
+              </Link>
+            )}
+          </div>
         </div>
       </div>
     </section>
