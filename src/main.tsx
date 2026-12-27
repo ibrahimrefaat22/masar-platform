@@ -17,13 +17,16 @@ import { Site } from './site/Site.tsx';
 // A tab left open across a release asks for files that are gone: load the new page, once
 addEventListener('vite:preloadError', (e) => {
   if (!navigator.onLine || Date.now() - Number(sessionStorage.getItem('masar-reloaded')) < 60_000) return;
-  sessionStorage.setItem('masar-reloaded', String(Date.now())); e.preventDefault(); location.reload();
+  sessionStorage.setItem('masar-reloaded', String(Date.now()));
+  e.preventDefault();
+  location.reload();
 });
 
 const Staff = lazy(() => import('./staff/Staff.tsx'));
 const router = createBrowserRouter([
   {
-    element: <Site />, errorElement: <Broken />,
+    element: <Site />,
+    errorElement: <Broken />,
     children: [
       { path: '/', element: <Home /> },
       { path: '/about', element: <AboutPage /> },
@@ -36,7 +39,19 @@ const router = createBrowserRouter([
       { path: '/privacy', element: <Privacy /> },
     ],
   },
-  { path: '*', element: <Suspense><Staff /></Suspense>, errorElement: <Broken /> },
+  {
+    path: '*',
+    element: (
+      <Suspense>
+        <Staff />
+      </Suspense>
+    ),
+    errorElement: <Broken />,
+  },
 ]);
 
-createRoot(document.getElementById('root')!).render(<LanguageProvider><RouterProvider router={router} /></LanguageProvider>);
+createRoot(document.getElementById('root')!).render(
+  <LanguageProvider>
+    <RouterProvider router={router} />
+  </LanguageProvider>,
+);

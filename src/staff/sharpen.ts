@@ -6,7 +6,8 @@
  * https://github.com/GPUOpen-Effects/FidelityFX-FSR/blob/master/license.txt
  */
 const HEAD = '#version 300 es\nprecision highp float;uniform sampler2D s;uniform vec2 from,to;out vec4 o;';
-const VERTEX = '#version 300 es\nvoid main(){vec2 p=vec2((gl_VertexID<<1)&2,gl_VertexID&2);gl_Position=vec4(p*2.-1.,0,1);}';
+const VERTEX =
+  '#version 300 es\nvoid main(){vec2 p=vec2((gl_VertexID<<1)&2,gl_VertexID&2);gl_Position=vec4(p*2.-1.,0,1);}';
 
 const ENLARGE = `${HEAD}
 vec3 at(ivec2 p){return texelFetch(s,clamp(p,ivec2(0),ivec2(from)-1),0).rgb;}
@@ -41,20 +42,40 @@ void main(){
  float w=max(-.1875,min(max(v.r,max(v.g,v.b)),0.))*.87;
  o=vec4((w*(b+d+f+h)+e)/(4.*w+1.),1);}`;
 
-interface Tools { canvas: HTMLCanvasElement; gl: WebGL2RenderingContext; steps: [WebGLProgram, WebGLProgram] }
+interface Tools {
+  canvas: HTMLCanvasElement;
+  gl: WebGL2RenderingContext;
+  steps: [WebGLProgram, WebGLProgram];
+}
 let tools: Tools | null | undefined;
 
 function prepare(): Tools | null {
-  const canvas = document.createElement('canvas'), gl = canvas.getContext('webgl2', { alpha: false, antialias: false, preserveDrawingBuffer: true });
+  const canvas = document.createElement('canvas'),
+    gl = canvas.getContext('webgl2', { alpha: false, antialias: false, preserveDrawingBuffer: true });
   if (!gl) return null;
   const build = (code: string) => {
     const program = gl.createProgram();
-    for (const [kind, text] of [[gl.VERTEX_SHADER, VERTEX], [gl.FRAGMENT_SHADER, code]] as const) { const part = gl.createShader(kind)!; gl.shaderSource(part, text); gl.compileShader(part); gl.attachShader(program, part); }
+    for (const [kind, text] of [
+      [gl.VERTEX_SHADER, VERTEX],
+      [gl.FRAGMENT_SHADER, code],
+    ] as const) {
+      const part = gl.createShader(kind)!;
+      gl.shaderSource(part, text);
+      gl.compileShader(part);
+      gl.attachShader(program, part);
+    }
     gl.linkProgram(program);
-    if (!gl.getProgramParameter(program, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(program) ?? 'shader');
+    if (!gl.getProgramParameter(program, gl.LINK_STATUS))
+      throw new Error(gl.getProgramInfoLog(program) ?? 'shader');
     return program;
   };
-  canvas.addEventListener('webglcontextlost', () => { tools = undefined; }, { once: true });
+  canvas.addEventListener(
+    'webglcontextlost',
+    () => {
+      tools = undefined;
+    },
+    { once: true },
+  );
   return { canvas, gl, steps: [build(ENLARGE), build(CRISP)] };
 }
 
@@ -62,25 +83,54 @@ function prepare(): Tools | null {
 export function enlarge(picture: HTMLImageElement, target: HTMLCanvasElement, width: number): boolean {
   const from = [picture.naturalWidth, picture.naturalHeight] as const;
   if (!from[0] || width <= from[0] * 1.02) return false;
-  try { if (tools === undefined) tools = prepare(); } catch { tools = null; }
+  try {
+    if (tools === undefined) tools = prepare();
+  } catch {
+    tools = null;
+  }
   if (!tools) return false;
-  const { canvas, gl, steps } = tools, most = Math.min(3840, gl.getParameter(gl.MAX_TEXTURE_SIZE) as number);
-  const w = Math.min(Math.round(width), most), h = Math.round((w * from[1]) / from[0]);
-  canvas.width = w; canvas.height = h; gl.viewport(0, 0, w, h);
-  const texture = () => { const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); for (const k of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_2D, k, gl.NEAREST); return t; };
-  const run = (step: WebGLProgram, source: WebGLTexture) => { gl.useProgram(step); gl.bindTexture(gl.TEXTURE_2D, source); gl.uniform2f(gl.getUniformLocation(step, 'from'), ...from); gl.uniform2f(gl.getUniformLocation(step, 'to'), w, h); gl.drawArrays(gl.TRIANGLES, 0, 3); };
-  const slide = texture(); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, picture);
-  const middle = texture(); gl.texStorage2D(gl.TEXTURE_2D, 1, gl.RGBA8, w, h);
-  const frame = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, frame); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, middle, 0);
+  const { canvas, gl, steps } = tools,
+    most = Math.min(3840, gl.getParameter(gl.MAX_TEXTURE_SIZE) as number);
+  const w = Math.min(Math.round(width), most),
+    h = Math.round((w * from[1]) / from[0]);
+  canvas.width = w;
+  canvas.height = h;
+  gl.viewport(0, 0, w, h);
+  const texture = () => {
+    const t = gl.createTexture();
+    gl.bindTexture(gl.TEXTURE_2D, t);
+    for (const k of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER])
+      gl.texParameteri(gl.TEXTURE_2D, k, gl.NEAREST);
+    return t;
+  };
+  const run = (step: WebGLProgram, source: WebGLTexture) => {
+    gl.useProgram(step);
+    gl.bindTexture(gl.TEXTURE_2D, source);
+    gl.uniform2f(gl.getUniformLocation(step, 'from'), ...from);
+    gl.uniform2f(gl.getUniformLocation(step, 'to'), w, h);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+  };
+  const slide = texture();
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, picture);
+  const middle = texture();
+  gl.texStorage2D(gl.TEXTURE_2D, 1, gl.RGBA8, w, h);
+  const frame = gl.createFramebuffer();
+  gl.bindFramebuffer(gl.FRAMEBUFFER, frame);
+  gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, middle, 0);
   run(steps[0], slide);
   gl.bindFramebuffer(gl.FRAMEBUFFER, null);
   run(steps[1], middle);
   const good = gl.getError() === gl.NO_ERROR && !gl.isContextLost();
   if (good) {
     // the graphics card counts rows from the bottom
-    target.width = w; target.height = h;
-    const paint = target.getContext('2d')!; paint.setTransform(1, 0, 0, -1, 0, h); paint.drawImage(canvas, 0, 0);
+    target.width = w;
+    target.height = h;
+    const paint = target.getContext('2d')!;
+    paint.setTransform(1, 0, 0, -1, 0, h);
+    paint.drawImage(canvas, 0, 0);
   }
-  gl.deleteTexture(slide); gl.deleteTexture(middle); gl.deleteFramebuffer(frame);
+  gl.deleteTexture(slide);
+  gl.deleteTexture(middle);
+  gl.deleteFramebuffer(frame);
   return good;
 }

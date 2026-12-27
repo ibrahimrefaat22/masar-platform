@@ -1,13 +1,24 @@
 import { Fail, type Env } from './env.ts';
 
-export interface Tokens { access: string; refresh: string }
+export interface Tokens {
+  access: string;
+  refresh: string;
+}
 
-const call = (env: Env, path: string, init: { method?: string; key?: string; token?: string; body?: unknown }) => {
+const call = (
+  env: Env,
+  path: string,
+  init: { method?: string; key?: string; token?: string; body?: unknown },
+) => {
   const key = init.key ?? env.SUPABASE_KEY;
   const bearer = init.token ?? (key.startsWith('sb_') ? undefined : key);
   return fetch(env.SUPABASE_URL + path, {
     method: init.method ?? 'POST',
-    headers: { apikey: key, 'content-type': 'application/json', ...(bearer && { authorization: `Bearer ${bearer}` }) },
+    headers: {
+      apikey: key,
+      'content-type': 'application/json',
+      ...(bearer && { authorization: `Bearer ${bearer}` }),
+    },
     body: init.body === undefined ? undefined : JSON.stringify(init.body),
   });
 };
@@ -26,15 +37,21 @@ export async function rpc<T>(env: Env, fn: string, args: object, token?: string,
 
 async function tokens(env: Env, grant: string, body: object): Promise<Tokens | null> {
   const res = await call(env, `/auth/v1/token?grant_type=${grant}`, { body });
-  if (res.ok) { const t = (await res.json()) as { access_token: string; refresh_token: string }; return { access: t.access_token, refresh: t.refresh_token }; }
+  if (res.ok) {
+    const t = (await res.json()) as { access_token: string; refresh_token: string };
+    return { access: t.access_token, refresh: t.refresh_token };
+  }
   await res.body?.cancel();
   if (res.status === 429) throw new Fail(429, 'slow_down');
   if (res.status >= 500) throw new Fail(502, 'sign_in_unavailable');
   return null;
 }
-export const signIn = (env: Env, email: string, password: string) => tokens(env, 'password', { email, password });
+export const signIn = (env: Env, email: string, password: string) =>
+  tokens(env, 'password', { email, password });
 export const refresh = (env: Env, refresh_token: string) => tokens(env, 'refresh_token', { refresh_token });
-export const signOut = async (env: Env, token: string) => { await (await call(env, '/auth/v1/logout?scope=local', { token })).body?.cancel(); };
+export const signOut = async (env: Env, token: string) => {
+  await (await call(env, '/auth/v1/logout?scope=local', { token })).body?.cancel();
+};
 
 const admin = async (env: Env, method: string, path: string, body?: object) => {
   const res = await call(env, `/auth/v1/admin/users${path}`, { method, key: env.SUPABASE_SECRET_KEY, body });
@@ -44,6 +61,8 @@ const admin = async (env: Env, method: string, path: string, body?: object) => {
   if (code === 'email_exists' || code === 'user_already_exists') throw new Fail(409, 'login_taken');
   throw new Fail(502, 'accounts_unavailable');
 };
-export const createUser = (env: Env, email: string, password: string) => admin(env, 'POST', '', { email, password, email_confirm: true });
-export const setPassword = (env: Env, id: string, password: string) => admin(env, 'PUT', `/${id}`, { password });
+export const createUser = (env: Env, email: string, password: string) =>
+  admin(env, 'POST', '', { email, password, email_confirm: true });
+export const setPassword = (env: Env, id: string, password: string) =>
+  admin(env, 'PUT', `/${id}`, { password });
 export const deleteUser = (env: Env, id: string) => admin(env, 'DELETE', `/${id}`);

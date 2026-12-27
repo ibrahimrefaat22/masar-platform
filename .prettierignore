@@ -1,0 +1,6 @@
+dist
+.wrangler
+test-results
+package-lock.json
+# Tables and pictures in the documents are laid out by hand
+*.md

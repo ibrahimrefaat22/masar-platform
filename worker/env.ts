@@ -2,7 +2,10 @@ export interface Files {
   get(key: string, type: 'stream'): Promise<ReadableStream | null>;
   put(key: string, value: ArrayBuffer, options?: { metadata?: { at: number } }): Promise<void>;
   delete(key: string): Promise<void>;
-  list(options: { prefix: string; cursor?: string }): Promise<{ keys: { name: string; metadata?: unknown }[]; list_complete: boolean; cursor?: string }>;
+  list(options: {
+    prefix: string;
+    cursor?: string;
+  }): Promise<{ keys: { name: string; metadata?: unknown }[]; list_complete: boolean; cursor?: string }>;
 }
 
 export interface Env {
@@ -16,5 +19,8 @@ export interface Env {
 
 export class Fail extends Error {
   status: number;
-  constructor(status: number, code: string) { super(code); this.status = status; }
+  constructor(status: number, code: string) {
+    super(code);
+    this.status = status;
+  }
 }

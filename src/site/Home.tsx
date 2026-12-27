@@ -10,15 +10,23 @@ import { Questions } from './Questions.tsx';
 import { Start, Who } from './Sections.tsx';
 
 export function Home() {
-  const { t } = useLanguage(), { data: courses = [] } = useLoad(loadCourses, 'courses');
-  useEffect(() => { document.title = t('أكاديمية مسار: برمجة وروبوتكس وبكالوريا', 'Masar Academy: programming, robotics and Baccalaureate'); }, [t]);
-  return <>
-    <Opening />
-    <Who />
-    <Hero courses={courses} />
-    <Inside courses={courses} />
-    <Parents />
-    <Questions topic="first" />
-    <Start />
-  </>;
+  const { t } = useLanguage(),
+    { data: courses = [] } = useLoad(loadCourses, 'courses');
+  useEffect(() => {
+    document.title = t(
+      'أكاديمية مسار: برمجة وروبوتكس وبكالوريا',
+      'Masar Academy: programming, robotics and Baccalaureate',
+    );
+  }, [t]);
+  return (
+    <>
+      <Opening />
+      <Who />
+      <Hero courses={courses} />
+      <Inside courses={courses} />
+      <Parents />
+      <Questions topic="first" />
+      <Start />
+    </>
+  );
 }

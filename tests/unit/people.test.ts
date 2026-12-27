@@ -8,10 +8,23 @@ test('a suggested password is long enough, easy to read, and never the same', ()
 });
 
 test('random values that would favour some letters are skipped', () => {
-  expect(newPassword((n) => Uint8Array.from({ length: n }, (_, i) => (i % 2 ? 255 : 0)))).toBe('aaaa-aaaa-aaaa');
+  expect(newPassword((n) => Uint8Array.from({ length: n }, (_, i) => (i % 2 ? 255 : 0)))).toBe(
+    'aaaa-aaaa-aaaa',
+  );
 });
 
 test('owners come first, then supervisors, then instructors', () => {
-  const one = (id: string, role: Person['role']): Person => ({ id, role, login: id, name: id, active: true, edits: [] });
-  expect(inRank([one('a', 'instructor'), one('b', 'owner'), one('c', 'supervisor'), one('d', 'instructor')]).map((p) => p.id)).toEqual(['b', 'c', 'a', 'd']);
+  const one = (id: string, role: Person['role']): Person => ({
+    id,
+    role,
+    login: id,
+    name: id,
+    active: true,
+    edits: [],
+  });
+  expect(
+    inRank([one('a', 'instructor'), one('b', 'owner'), one('c', 'supervisor'), one('d', 'instructor')]).map(
+      (p) => p.id,
+    ),
+  ).toEqual(['b', 'c', 'a', 'd']);
 });

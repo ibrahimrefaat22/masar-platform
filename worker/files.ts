@@ -7,7 +7,8 @@ const TYPES: [type: string, limit: number, matches: (b: Uint8Array) => boolean][
   ['image/png', 4 * MB, (b) => b[0] === 0x89 && ascii(b, 1, 'PNG')],
   ['application/pdf', 20 * MB, (b) => ascii(b, 0, '%PDF-')],
 ];
-const ascii = (b: Uint8Array, at: number, text: string) => [...text].every((c, i) => b[at + i] === c.charCodeAt(0));
+const ascii = (b: Uint8Array, at: number, text: string) =>
+  [...text].every((c, i) => b[at + i] === c.charCodeAt(0));
 
 /** The type comes from the content, never from the name or the header the browser sent. */
 export function identify(data: ArrayBuffer): string {

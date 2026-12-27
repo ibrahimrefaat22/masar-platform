@@ -12,7 +12,9 @@ test('the page link comes from the English name', () => {
 
 test('what a course still needs before visitors see it', () => {
   expect(missing({ age_from: 6, age_to: 10, price_month: 100, price_session: 25 })).toEqual([]);
-  expect(missing({ age_from: 6, age_to: null, price_month: null, price_session: 25 }).map((m) => m[1])).toEqual(['the ages', 'the monthly price']);
+  expect(
+    missing({ age_from: 6, age_to: null, price_month: null, price_session: 25 }).map((m) => m[1]),
+  ).toEqual(['the ages', 'the monthly price']);
 });
 
 test('one course takes the place of another', () => {

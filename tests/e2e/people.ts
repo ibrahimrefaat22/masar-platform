@@ -13,4 +13,5 @@ export async function openLesson(page: Page, code: string) {
   await page.getByRole('link', { name: `درس ${code}` }).click();
   await expect(page.getByRole('heading', { level: 1 })).toContainText(code);
 }
-export const slide = (page: Page, n: number, all: number) => expect(page.getByRole('img', { name: `سلايد ${n} من ${all}`, exact: true })).toBeVisible();
+export const slide = (page: Page, n: number, all: number) =>
+  expect(page.getByRole('img', { name: `سلايد ${n} من ${all}`, exact: true })).toBeVisible();

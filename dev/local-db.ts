@@ -18,13 +18,19 @@ const SUPABASE_PARTS = `
 /** With a folder the data stays between runs, and later migrations are added to it. */
 export async function openDb(dataDir?: string) {
   const db = await PGlite.create(dataDir);
-  const { rows } = await db.query<{ ready: boolean }>(`select to_regclass('auth.users') is not null as ready`);
+  const { rows } = await db.query<{ ready: boolean }>(
+    `select to_regclass('auth.users') is not null as ready`,
+  );
   if (!rows[0]?.ready) {
     await db.exec(SUPABASE_PARTS);
     await db.exec('create schema local; create table local.migrations (file text primary key)');
   }
-  const done = new Set((await db.query<{ file: string }>('select file from local.migrations')).rows.map((r) => r.file));
-  for (const file of readdirSync(MIGRATIONS).filter((f) => f.endsWith('.sql') && !done.has(f)).sort()) {
+  const done = new Set(
+    (await db.query<{ file: string }>('select file from local.migrations')).rows.map((r) => r.file),
+  );
+  for (const file of readdirSync(MIGRATIONS)
+    .filter((f) => f.endsWith('.sql') && !done.has(f))
+    .sort()) {
     await db.exec(readFileSync(new URL(file, MIGRATIONS), 'utf8'));
     await db.query('insert into local.migrations values ($1)', [file]);
   }
@@ -33,21 +39,45 @@ export async function openDb(dataDir?: string) {
 
 export class DbError extends Error {
   code: string;
-  constructor(code: string, message: string) { super(message); this.code = code; }
+  constructor(code: string, message: string) {
+    super(message);
+    this.code = code;
+  }
 }
 
 /** Calls a public function as a signed-in person, as a visitor when `userId` is null, or with the secret key when it is 'service'. */
-export async function callAs<T = unknown>(db: PGlite, userId: string | null, fn: string, args: Record<string, unknown> = {}, session?: string): Promise<T> {
+export async function callAs<T = unknown>(
+  db: PGlite,
+  userId: string | null,
+  fn: string,
+  args: Record<string, unknown> = {},
+  session?: string,
+): Promise<T> {
   if (!/^[a-z_]+$/.test(fn)) throw new DbError('PT404', 'no_function');
   const names = Object.keys(args);
   if (names.some((n) => !/^[a-z_]+$/.test(n))) throw new DbError('PT400', 'bad_argument');
   // without a given session the call gets one of its own
-  if (userId && userId !== 'service' && !session) { session = userId; await db.query('insert into auth.sessions (id, user_id) select id, id from auth.users where id = $1 on conflict do nothing', [userId]); }
+  if (userId && userId !== 'service' && !session) {
+    session = userId;
+    await db.query(
+      'insert into auth.sessions (id, user_id) select id, id from auth.users where id = $1 on conflict do nothing',
+      [userId],
+    );
+  }
   try {
     return await db.transaction(async (tx) => {
-      await tx.query(`select set_config('request.jwt.claims', $1, true)`, [userId && userId !== 'service' ? JSON.stringify({ sub: userId, role: 'authenticated', session_id: session }) : '']);
-      await tx.exec(`set local role ${userId === 'service' ? 'service_role' : userId ? 'authenticated' : 'anon'}`);
-      const { rows } = await tx.query<{ out: T }>(`select public.${fn}(${names.map((n, i) => `${n} => $${i + 1}`).join(', ')}) as out`, names.map((n) => args[n]));
+      await tx.query(`select set_config('request.jwt.claims', $1, true)`, [
+        userId && userId !== 'service'
+          ? JSON.stringify({ sub: userId, role: 'authenticated', session_id: session })
+          : '',
+      ]);
+      await tx.exec(
+        `set local role ${userId === 'service' ? 'service_role' : userId ? 'authenticated' : 'anon'}`,
+      );
+      const { rows } = await tx.query<{ out: T }>(
+        `select public.${fn}(${names.map((n, i) => `${n} => $${i + 1}`).join(', ')}) as out`,
+        names.map((n) => args[n]),
+      );
       return rows[0]!.out;
     });
   } catch (e) {

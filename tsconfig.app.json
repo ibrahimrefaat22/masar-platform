@@ -15,20 +15,10 @@
     "isolatedModules": true,
     "erasableSyntaxOnly": true,
     "composite": true,
-    "lib": [
-      "ES2023",
-      "DOM",
-      "DOM.Iterable"
-    ],
+    "lib": ["ES2023", "DOM", "DOM.Iterable"],
     "jsx": "react-jsx",
-    "types": [
-      "vite/client"
-    ],
+    "types": ["vite/client"],
     "tsBuildInfoFile": "node_modules/.tmp/app.tsbuildinfo"
   },
-  "include": [
-    "src",
-    "shared",
-    "tests/unit"
-  ]
+  "include": ["src", "shared", "tests/unit"]
 }
