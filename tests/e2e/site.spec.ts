@@ -338,13 +338,15 @@ test('with a finger, a swipe moves the page as far as the finger goes, and the b
   await expect(page.locator('#open.told')).toBeVisible({ timeout: 15_000 });
   const finger = await page.context().newCDPSession(page),
     top = () => page.evaluate(() => scrollY);
-  await finger.send('Input.synthesizeScrollGesture', {
-    x: 200,
-    y: 600,
-    yDistance: -120,
-    preventFling: true,
-    gestureSourceType: 'touch',
-  });
+  // touches sent one by one: Chrome's ready-made swipe moves no page at all on GitHub's machines
+  const touch = (type: 'touchStart' | 'touchMove' | 'touchEnd', y?: number) =>
+    finger.send('Input.dispatchTouchEvent', { type, touchPoints: y === undefined ? [] : [{ x: 200, y }] });
+  await touch('touchStart', 600);
+  for (let y = 590; y >= 480; y -= 10) {
+    await touch('touchMove', y);
+    await page.waitForTimeout(16);
+  }
+  await touch('touchEnd');
   await expect.poll(top, { timeout: 15_000 }).toBeGreaterThan(80);
   await page.waitForTimeout(600);
   expect(await top()).toBeLessThan(140);
