@@ -11,6 +11,8 @@ const TEXT: Record<string, [ar: string, en: string]> = {
     'الملف كبير. الحد 4 MB للصورة و20 MB للـPDF.',
     'The file is too large. Limits: 4 MB for a picture, 20 MB for a PDF.',
   ],
+  too_many: ['80 صورة بالكتير في المرة.', '80 pictures at most.'],
+  one_file: ['هنا ملف PDF واحد بس.', 'Only one PDF goes here.'],
   login_taken: ['الاسم ده مستخدم لحساب تاني.', 'Another account uses this name.'],
   bad_login: [
     'اكتب رقم موبايل، أو اسم بالإنجليزي من 3 حروف على الأقل.',

@@ -78,13 +78,17 @@ export function Dialog({
   children,
   label,
   className = '',
+  keep = false,
 }: {
   className?: string;
+  /** For work in progress: a press beside the dialog does not close it. */
+  keep?: boolean;
   onClose: () => void;
   children: ReactNode;
   label: string;
 }) {
-  const ref = useRef<HTMLDialogElement>(null);
+  const ref = useRef<HTMLDialogElement>(null),
+    outside = useRef(false);
   useLayoutEffect(() => {
     ref.current?.showModal();
   }, []);
@@ -94,8 +98,12 @@ export function Dialog({
       ref={ref}
       aria-label={label}
       onClose={onClose}
+      onPointerDown={(e) => {
+        outside.current = e.target === e.currentTarget;
+      }}
       onClick={(e) => {
-        if (e.target === e.currentTarget) e.currentTarget.close();
+        // selecting text and letting go outside is not a press beside the dialog
+        if (!keep && outside.current && e.target === e.currentTarget) e.currentTarget.close();
       }}
     >
       {children}
@@ -103,7 +111,6 @@ export function Dialog({
   );
 }
 
-/** Opens the academy's chat with the message already written. Nothing about the visitor is stored. */
 /** The WhatsApp message, written for the visitor. */
 export function useMessage(course?: string) {
   const { t } = useLanguage();
@@ -115,6 +122,7 @@ export function useMessage(course?: string) {
     : t('السلام عليكم، عايز أعرف الكورس المناسب.', 'Hello, I would like help choosing a course.');
 }
 
+/** Opens the academy's chat with the message already written. Nothing about the visitor is stored. */
 export function WhatsApp({
   course,
   className = 'btn',

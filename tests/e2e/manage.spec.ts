@@ -246,10 +246,12 @@ test('a new course is hidden until its ages and prices are written, then visitor
   for (const [label, value] of [
     ['من سن', '٩'],
     ['لحد سن', '12'],
-    ['سعر الشهر بالجنيه', '100'],
+    ['سعر الشهر بالجنيه', '100.5'],
     ['سعر السيشن بالجنيه', '25'],
   ] as const)
     await page.getByLabel(label).fill(value);
+  // what follows a point is dropped, not joined to the number
+  await expect(page.getByLabel('سعر الشهر بالجنيه')).toHaveValue('100');
   await page.getByRole('button', { name: 'خطوة كمان' }).click();
   await page.getByLabel('الخطوة 1 بالعربي').fill('البداية');
   await page.getByRole('button', { name: 'احفظ الكورس' }).click();
@@ -416,4 +418,61 @@ test('a unit exam with its online form reaches the instructor', async ({ page, b
   await expect(other.getByRole('link', { name: 'افتحه' })).toHaveAttribute('href', 'https://forms.gle/unit2');
   await expect(other.getByRole('button', { name: 'ابدأ الشرح' })).toHaveCount(0);
   await other.close();
+});
+
+test('when the session ends, an unsaved course waits until the owner signs in again', async ({ page }) => {
+  await signIn(page, 'owner');
+  await page.goto('/manage-courses?course=ai');
+  await page.getByLabel('الوصف بالعربي').fill('كلام لسه ماتحفظش');
+  await page.route('**/api/owner/courses', (route) =>
+    route.fulfill({ status: 401, json: { error: 'sign_in_required' } }),
+  );
+  await page.getByRole('button', { name: 'احفظ الكورس' }).click();
+  await expect(page.getByText('الجلسة انتهت.')).toBeVisible();
+  await page.unroute('**/api/owner/courses');
+  await page.getByLabel('رقم الموبايل أو اسم المستخدم').fill('owner');
+  await page.getByLabel('الباسورد').fill(SAMPLE_PASSWORD);
+  await page.getByRole('button', { name: 'ادخل' }).click();
+  await expect(page).toHaveURL(/\/manage-courses\?course=ai$/);
+  await expect(page.getByLabel('الوصف بالعربي')).toHaveValue('كلام لسه ماتحفظش');
+  await expect(page.getByText('فيه تعديلات لسه ماتحفظتش')).toBeVisible();
+});
+
+test('a press beside the account form does not lose what was typed', async ({ page }) => {
+  await signIn(page, 'owner');
+  await page.goto('/accounts');
+  await page.getByRole('button', { name: 'حساب جديد' }).click();
+  await page.getByLabel('الاسم', { exact: true }).fill('اسم للتجربة');
+  await page.mouse.click(5, 300);
+  await expect(page.getByLabel('الاسم', { exact: true })).toHaveValue('اسم للتجربة');
+});
+
+test('chosen pictures stay while another part of the lesson is open, and too many are refused by name', async ({
+  page,
+}) => {
+  await signIn(page, 'owner');
+  await page.goto('/content?course=bac2&term=1&unit=3');
+  await page
+    .getByRole('button', { name: /درس 3-1/ })
+    .first()
+    .click();
+  const folder = page.getByRole('dialog');
+  await folder.getByRole('button', { name: /^السلايدز/ }).click();
+  await page
+    .locator('input[data-kind=slides]')
+    .setInputFiles([await picture(page, '1.png', '#111111'), await picture(page, '2.png', '#366313')]);
+  await expect(folder.getByRole('heading', { name: 'راجع قبل ما ترفع' })).toBeVisible();
+  await folder.getByRole('button', { name: /^واجب الطالب/ }).click();
+  await expect(folder.getByRole('heading', { name: 'راجع قبل ما ترفع' })).toBeHidden();
+  await folder.getByRole('button', { name: /^السلايدز/ }).click();
+  await expect(folder.getByRole('heading', { name: 'راجع قبل ما ترفع' })).toBeVisible();
+  await folder.getByRole('button', { name: 'إلغاء' }).click();
+  await page.locator('input[data-kind=slides]').setInputFiles(
+    Array.from({ length: 81 }, (_, i) => ({
+      name: `${i}.png`,
+      mimeType: 'image/png',
+      buffer: Buffer.from('x'),
+    })),
+  );
+  await expect(folder.getByRole('alert')).toContainText('80 صورة');
 });

@@ -206,10 +206,16 @@ export function LessonPage() {
 
   const start = (n: number) => {
     fillScreen();
-    navigate(`/teach/${id}${n > 1 ? `?slide=${n}` : ''}`, { viewTransition: true });
+    navigate(`/teach/${id}${n > 1 ? `?slide=${n}` : ''}`, {
+      viewTransition: true,
+      state: { lesson: true },
+    });
   };
-  const soon = t('لسه بيتجهّز، والشرح شغال عادي', 'In progress. You can still teach'),
-    plain = lesson.sort !== 'lesson';
+  const plain = lesson.sort !== 'lesson',
+    soon =
+      count > 0
+        ? t('لسه بيتجهّز، والشرح شغال عادي', 'In progress. You can still teach')
+        : t('لسه بيتجهّز', 'In progress');
   const file = (kind: FileKind) => lesson.files[kind]?.[0],
     name = (kind: Exclude<FileKind, 'preview'>) => t(...FILE_NAMES[kind]);
   /** A sheet of paper, with its answers on a second sheet behind it. */

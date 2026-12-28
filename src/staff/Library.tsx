@@ -238,10 +238,6 @@ export function Library() {
   useTitle('الدروس', 'Lessons');
   const { t } = useLanguage(),
     { data, error, again } = useLoad(useCallback(loadLibrary, []), 'library');
-  useEffect(() => {
-    addEventListener('online', again);
-    return () => removeEventListener('online', again);
-  }, [again]);
   if (error?.status === 0) return <Kept />;
   if (!data && error)
     return (

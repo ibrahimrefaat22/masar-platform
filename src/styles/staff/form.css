@@ -28,6 +28,10 @@
   margin-top: 12px;
   width: 100%;
 }
+.side .check .btn.line {
+  width: auto;
+  margin-top: 0;
+}
 .side .mute {
   margin-top: 16px !important;
 }

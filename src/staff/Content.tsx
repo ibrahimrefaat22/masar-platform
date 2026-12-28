@@ -270,9 +270,11 @@ function Opened({
 }) {
   const { t, lang } = useLanguage(),
     [at, setAt] = useState(start),
+    [opened, setOpened] = useState([start]),
     panel = useRef<HTMLElement>(null);
   const pick = (k: Kind | 'about') => {
     setAt(k);
+    setOpened((now) => (now.includes(k) ? now : [...now, k]));
     if (matchMedia('(max-width: 860px)').matches)
       requestAnimationFrame(() =>
         panel.current?.scrollIntoView({
@@ -286,7 +288,7 @@ function Opened({
       line.sort === 'review' ? t('العنوان', 'Title') : t('العنوان ولينك الأونلاين', 'Title and online link'),
     linked = line.sort === 'review' ? !!line[lang] : !!line.form;
   return (
-    <Dialog className="big" label={name} onClose={onClose}>
+    <Dialog keep className="big" label={name} onClose={onClose}>
       <header>
         <h2>
           {name}
@@ -326,32 +328,40 @@ function Opened({
           </li>
         </ul>
         <section className="side" ref={panel}>
-          {at === 'about' ? (
-            <>
-              <h3>{about}</h3>
-              <LessonForm course={course.id} term={line.term} line={line} onSaved={() => onChange('about')} />
-              {!Object.keys(line.files).length && <Remove line={line} name={name} onDone={onRemoved} />}
-            </>
-          ) : (
-            <>
-              <h3>{t(...FILE_NAMES[at])}</h3>
-              {!line.files[at] && line.sort === 'lesson' && (
-                <p>
-                  {t(
-                    'الدرس شغال من غيره، والمهندس شايف إنه لسه بيتجهّز.',
-                    'The lesson works without it. Instructors see that it is in progress.',
+          {opened.map((k) => (
+            <div key={k} hidden={k !== at}>
+              {k === 'about' ? (
+                <>
+                  <h3>{about}</h3>
+                  <LessonForm
+                    course={course.id}
+                    term={line.term}
+                    line={line}
+                    onSaved={() => onChange('about')}
+                  />
+                  {!Object.keys(line.files).length && <Remove line={line} name={name} onDone={onRemoved} />}
+                </>
+              ) : (
+                <>
+                  <h3>{t(...FILE_NAMES[k])}</h3>
+                  {!line.files[k] && line.sort === 'lesson' && (
+                    <p>
+                      {k === 'slides'
+                        ? t(
+                            'من غير السلايدز المهندس مش هيقدر يشرح الدرس.',
+                            'Without slides the lesson cannot be taught.',
+                          )
+                        : t(
+                            'الدرس شغال من غيره، والمهندس شايف إنه لسه بيتجهّز.',
+                            'The lesson works without it. Instructors see that it is in progress.',
+                          )}
+                    </p>
                   )}
-                </p>
+                  <FilePanel course={course.id} lesson={line.id} kind={k} onChange={() => void onChange(k)} />
+                </>
               )}
-              <FilePanel
-                key={at}
-                course={course.id}
-                lesson={line.id}
-                kind={at}
-                onChange={() => void onChange(at)}
-              />
-            </>
-          )}
+            </div>
+          ))}
         </section>
       </div>
     </Dialog>
@@ -406,7 +416,12 @@ function Links({
     onClose();
   };
   return (
-    <Dialog className="big" label={t('لينكات الامتحانات الأونلاين', 'Online exam links')} onClose={onClose}>
+    <Dialog
+      keep
+      className="big"
+      label={t('لينكات الامتحانات الأونلاين', 'Online exam links')}
+      onClose={onClose}
+    >
       <header>
         <h2>{t('لينكات الامتحانات الأونلاين', 'Online exam links')}</h2>
         <button type="button" className="btn line" onClick={onClose}>
@@ -643,6 +658,7 @@ function Desk({ courses, again }: { courses: LibraryCourse[]; again: () => Promi
       )}
       {dialog === 'new' && (
         <Dialog
+          keep
           className="big slim"
           label={t('درس أو امتحان جديد', 'New lesson or exam')}
           onClose={() => setDialog(undefined)}

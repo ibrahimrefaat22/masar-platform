@@ -69,6 +69,8 @@ export function useLoad<T>(load: () => Promise<T>, name?: string) {
   );
   useEffect(() => {
     void again();
+    addEventListener('online', again);
+    return () => removeEventListener('online', again);
   }, [again]);
   return { ...state, again };
 }

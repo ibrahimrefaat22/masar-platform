@@ -7,6 +7,26 @@ import { inOrder, shrink } from './pictures.ts';
 import { useToast } from './Staff.tsx';
 import type { FileKind, StoredFile, Version } from './types.ts';
 
+function Pictures({ version }: { version?: Version }) {
+  const { t } = useLanguage();
+  return (
+    <ol className="thumbs">
+      {version?.pages.map((f, i) => (
+        <li key={f.id}>
+          <img
+            src={`/media/${f.id}`}
+            alt={t(`سلايد ${i + 1}`, `Slide ${i + 1}`)}
+            width={1920}
+            height={1080}
+            loading="lazy"
+          />
+          <span>{i + 1}</span>
+        </li>
+      ))}
+    </ol>
+  );
+}
+
 /** Uploads a file in place of the current one, and brings an earlier version back. */
 export function FilePanel({
   course,
@@ -25,6 +45,7 @@ export function FilePanel({
     input = useRef<HTMLInputElement>(null);
   const [chosen, setChosen] = useState<{ files: File[]; urls: string[] }>(),
     [done, setDone] = useState<number>(),
+    [look, setLook] = useState<string>(),
     [error, setError] = useState<unknown>();
   const {
       data: versions,
@@ -35,6 +56,12 @@ export function FilePanel({
     ),
     busy = done !== undefined;
   useEffect(() => () => chosen?.urls.forEach((u) => URL.revokeObjectURL(u)), [chosen]);
+  useEffect(() => {
+    if (!chosen) return;
+    const stay = (e: BeforeUnloadEvent) => e.preventDefault();
+    addEventListener('beforeunload', stay);
+    return () => removeEventListener('beforeunload', stay);
+  }, [chosen]);
 
   const choose = (list: FileList | File[]) => {
     const all = [...list],
@@ -42,8 +69,9 @@ export function FilePanel({
         all.filter((f) => (pictures ? f.type.startsWith('image/') : f.type === 'application/pdf')),
       );
     if (!all.length) return;
-    if (files.length !== all.length || files.length > (pictures ? 80 : 1))
-      return setError(new Error('wrong_type'));
+    if (files.length !== all.length) return setError(new Error('wrong_type'));
+    if (files.length > (pictures ? 80 : 1)) return setError(new Error(pictures ? 'too_many' : 'one_file'));
+    if (!pictures && files[0]!.size > 20 * 1024 * 1024) return setError(new Error('too_large'));
     setError(undefined);
     setChosen({ files, urls: files.map((f) => URL.createObjectURL(f)) });
   };
@@ -151,7 +179,15 @@ export function FilePanel({
                   )
                 : t('ارفع', 'Upload')}
             </button>
-            <button type="button" className="btn line" disabled={busy} onClick={() => setChosen(undefined)}>
+            <button
+              type="button"
+              className="btn line"
+              disabled={busy}
+              onClick={() => {
+                setChosen(undefined);
+                setError(undefined);
+              }}
+            >
               {t('إلغاء', 'Cancel')}
             </button>
           </div>
@@ -162,24 +198,7 @@ export function FilePanel({
           {t(...explain(error ?? failed))}
         </p>
       )}
-      {pictures && !chosen && !!versions?.length && (
-        <ol className="thumbs">
-          {versions
-            .find((v) => v.current)
-            ?.pages.map((f, i) => (
-              <li key={f.id}>
-                <img
-                  src={`/media/${f.id}`}
-                  alt={t(`سلايد ${i + 1}`, `Slide ${i + 1}`)}
-                  width={1920}
-                  height={1080}
-                  loading="lazy"
-                />
-                <span>{i + 1}</span>
-              </li>
-            ))}
-        </ol>
-      )}
+      {pictures && !chosen && !!versions?.length && <Pictures version={versions.find((v) => v.current)} />}
       {!!versions?.length && (
         <>
           <h3>{t('النسخ', 'Versions')}</h3>
@@ -191,7 +210,12 @@ export function FilePanel({
                   {v.current && t('، الحالية', ', current')}
                 </b>
                 <span>
-                  {v.by && `${v.by}${t('، ', ', ')}`}
+                  {v.by && (
+                    <>
+                      <bdi>{v.by}</bdi>
+                      {t('، ', ', ')}
+                    </>
+                  )}
                   {new Date(v.at).toLocaleDateString(lang === 'en' ? 'en-GB' : 'ar-EG-u-nu-latn', {
                     day: 'numeric',
                     month: 'long',
@@ -199,10 +223,29 @@ export function FilePanel({
                   {pictures && t(`، ${v.pages.length} صور`, `, ${v.pages.length} pictures`)}
                 </span>
                 <div className="row">
-                  <a className="btn line sm" href={`/media/${v.pages[0]!.id}`} target="_blank" rel="noopener">
-                    <Icon name="eye" />
-                    {t('شوفها', 'View')}
-                  </a>
+                  {!pictures ? (
+                    <a
+                      className="btn line sm"
+                      href={`/media/${v.pages[0]!.id}`}
+                      target="_blank"
+                      rel="noopener"
+                    >
+                      <Icon name="eye" />
+                      {t('شوفها', 'View')}
+                    </a>
+                  ) : (
+                    !v.current && (
+                      <button
+                        type="button"
+                        className="btn line sm"
+                        aria-expanded={look === v.id}
+                        onClick={() => setLook(look === v.id ? undefined : v.id)}
+                      >
+                        <Icon name={look === v.id ? 'hide' : 'eye'} />
+                        {look === v.id ? t('خبّيها', 'Hide') : t('شوفها', 'View')}
+                      </button>
+                    )
+                  )}
                   {!v.current && (
                     <button type="button" className="btn line sm" disabled={busy} onClick={() => restore(v)}>
                       <Icon name="back" />
@@ -210,6 +253,7 @@ export function FilePanel({
                     </button>
                   )}
                 </div>
+                {look === v.id && !v.current && <Pictures version={v} />}
               </li>
             ))}
           </ul>

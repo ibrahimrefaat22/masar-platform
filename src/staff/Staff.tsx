@@ -1,5 +1,6 @@
 import { createContext, use, useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
-import { Link, Navigate, NavLink, Route, Routes } from 'react-router';
+import { Link, Navigate, NavLink, Route, Routes, useLocation } from 'react-router';
+import { DRAFT } from './courses.ts';
 import { ApiError, forgetSeen, get, post } from '../api.ts';
 import { setHere } from '../here.ts';
 import { useLanguage } from '../i18n.tsx';
@@ -101,7 +102,14 @@ export default function Staff() {
   // undefined: not known yet. null: signed out. 'offline': cannot ask now
   const [me, setMe] = useState<Me | null | 'offline' | undefined>(),
     [toast, setToast] = useState(''),
-    note = useRef<HTMLDivElement>(null);
+    note = useRef<HTMLDivElement>(null),
+    // signed out by the server while working: says so, and comes back to the same page
+    [ended, setEnded] = useState(false),
+    who = useRef<string>(null),
+    // signed out by choice: the next person starts from the home page
+    left = useRef(false),
+    { pathname, search, state } = useLocation(),
+    from = (state as { from?: string } | null)?.from;
   const ask = useCallback(async () => {
     if (localStorage.getItem(LEAVING)) {
       setMe(null);
@@ -109,6 +117,9 @@ export default function Staff() {
     }
     return get<Me>('me').then(
       (person) => {
+        // someone else signed in from another tab
+        if (who.current && who.current !== person.id) void forgetAll();
+        who.current = person.id;
         setHere(true);
         setMe(person);
       },
@@ -122,14 +133,22 @@ export default function Staff() {
     const out = () => {
       setHere(false);
       setMe(null);
+      setEnded(!!who.current);
+      who.current = null;
       void forgetAll();
+    };
+    // a new role or a new course shows when the person comes back to the tab
+    const back = () => {
+      if (document.visibilityState === 'visible' && who.current) void ask();
     };
     addEventListener('signed-out', out);
     addEventListener('online', ask);
+    document.addEventListener('visibilitychange', back);
     void ask();
     return () => {
       removeEventListener('signed-out', out);
       removeEventListener('online', ask);
+      document.removeEventListener('visibilitychange', back);
     };
   }, [ask]);
   // shown above an open dialog too
@@ -147,13 +166,19 @@ export default function Staff() {
   }, [toast]);
   const signOut = async () => {
     localStorage.setItem(LEAVING, '1');
+    sessionStorage.removeItem(DRAFT);
+    who.current = null;
     setHere(false);
+    left.current = true;
     setMe(null);
     await forgetAll().catch(() => {});
     await finishSignOut();
   };
   const signedInAs = (person: Me) => {
     localStorage.removeItem(LEAVING);
+    who.current = person.id;
+    left.current = false;
+    setEnded(false);
     setHere(true);
     setMe(person);
   };
@@ -168,9 +193,12 @@ export default function Staff() {
     );
   const signedIn = me !== null,
     person = me === 'offline' ? null : me;
+  const signInFirst = (
+    <Navigate to="/sign-in" replace state={left.current ? null : { from: pathname + search }} />
+  );
   const page = (content: ReactNode, allowed = true) =>
     !signedIn ? (
-      <Navigate to="/sign-in" replace />
+      signInFirst
     ) : allowed ? (
       <>
         <Bar onSignOut={signOut} />
@@ -186,12 +214,18 @@ export default function Staff() {
           <Routes>
             <Route
               path="/sign-in"
-              element={signedIn && person ? <Navigate to="/home" replace /> : <SignIn onDone={signedInAs} />}
+              element={
+                signedIn && person ? (
+                  <Navigate to={from ?? '/home'} replace />
+                ) : (
+                  <SignIn ended={ended} onDone={signedInAs} />
+                )
+              }
             />
             <Route path="/home" element={page(<Home />)} />
             <Route path="/lessons" element={page(<Library />)} />
             <Route path="/lessons/:id" element={page(<LessonPage />)} />
-            <Route path="/teach/:id" element={signedIn ? <Present /> : <Navigate to="/sign-in" replace />} />
+            <Route path="/teach/:id" element={signedIn ? <Present /> : signInFirst} />
             <Route path="/content" element={page(<Content />, !!person && person.role !== 'instructor')} />
             <Route path="/manage-courses" element={page(<CourseEditor />, person?.role === 'owner')} />
             <Route path="/accounts" element={page(<Accounts />, person?.role === 'owner')} />

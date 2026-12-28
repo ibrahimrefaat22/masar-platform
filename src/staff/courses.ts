@@ -43,3 +43,6 @@ export const moved = <T>(list: T[], from: number, to: number) => {
   if (one !== undefined) next.splice(to, 0, one);
   return next;
 };
+
+/** Where an unsaved course waits when the session ends before it is saved. This tab only. */
+export const DRAFT = 'masar-draft';

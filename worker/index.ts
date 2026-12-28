@@ -35,7 +35,7 @@ const routes: Record<string, Handler> = {
 
   'POST /api/sign-in': async ({ env, request, session, body }) => {
     const login = normalizeLogin(text(body.login)),
-      password = text(body.password, 72);
+      password = text(body.password, 1000);
     const from = request.headers.get('cf-connecting-ip') ?? 'local';
     // the limit on a name alone is loose, or anyone who knows the name could keep its owner out
     for (const [limit, key] of [
@@ -44,7 +44,9 @@ const routes: Record<string, Handler> = {
       [env.NAME_LIMIT, `login:${login}`],
     ] as const)
       if (limit && !(await limit.limit({ key })).success) throw new Fail(429, 'slow_down');
-    const tokens = login && password ? await signIn(env, loginToEmail(login), password) : null;
+    // a stored password has 72 bytes at most, so a longer one is simply wrong
+    const tokens =
+      login && password && password.length <= 72 ? await signIn(env, loginToEmail(login), password) : null;
     if (!tokens) throw new Fail(401, 'wrong_sign_in');
     session.start(tokens);
     const me = await session.rpc('me');

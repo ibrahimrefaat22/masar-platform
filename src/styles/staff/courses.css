@@ -254,7 +254,7 @@
   margin: 0;
 }
 .app .maker .facts input:focus,
-.app .maker .road input:focus {
+.app .maker .road textarea:focus {
   border-style: solid;
   border-color: var(--ink);
 }
@@ -264,7 +264,7 @@
 .maker .road li {
   padding-inline: 6px;
 }
-.app .maker .road input {
+.app .maker .road textarea {
   display: block;
   margin-top: 8px;
   padding: 0 10px;
@@ -273,10 +273,15 @@
   border-color: #8b938e;
   border-radius: 12px;
   min-height: 46px;
+  field-sizing: content;
+  resize: none;
+  overflow: hidden;
+  line-height: 1.5;
+  padding-block: 9px;
   font-size: 16px;
   font-weight: 700;
 }
-.app .maker .road input + input {
+.app .maker .road textarea + textarea {
   font-size: 15px;
   font-weight: 500;
 }
@@ -427,7 +432,7 @@
   .maker .road li > .dot {
     display: grid;
   }
-  .app .maker .road input {
+  .app .maker .road textarea {
     margin: 0;
     text-align: start;
     grid-column: 1;
@@ -453,7 +458,8 @@
   }
   .savebar .tick {
     flex: 1;
-    white-space: nowrap;
+    min-width: 0;
+    line-height: 1.3;
   }
   .savebar .btn {
     padding-inline: 18px;

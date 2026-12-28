@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useBlocker, useNavigate, useSearchParams } from 'react-router';
+import { western } from '../../shared/digits.ts';
 import { get, post, useLoad, type CourseType } from '../api.ts';
 import { useLanguage, useTitle } from '../i18n.tsx';
 import { Dialog, Icon, Segments } from '../parts.tsx';
@@ -7,7 +8,7 @@ import { useScene } from '../scene.ts';
 import { Object3D } from '../site/CoursePage.tsx';
 import { forgetCourses, lookOf } from '../site/catalog.ts';
 import { TYPES } from '../site/types.ts';
-import { addressOf, goodAddress, missing, moved, type Row } from './courses.ts';
+import { addressOf, DRAFT, goodAddress, missing, moved, type Row } from './courses.ts';
 import { FilePanel } from './FilePanel.tsx';
 import { explain } from './messages.ts';
 import { useToast } from './Staff.tsx';
@@ -207,6 +208,19 @@ const EMPTY: Omit<Row, 'position'> = {
   published: false,
   unit_name: 'unit',
 };
+/** What was being written when the session ended, once. */
+const draftOf = (id: string): Row | null => {
+  try {
+    const kept = JSON.parse(sessionStorage.getItem(DRAFT) ?? 'null') as { id: string; d: Row } | null;
+    return kept?.id === id ? kept.d : null;
+  } catch {
+    return null;
+  }
+};
+/** The field grows with its text, but it holds one line. */
+const oneLine = (e: React.KeyboardEvent) => {
+  if (e.key === 'Enter') e.preventDefault();
+};
 type Numbers = 'age_from' | 'age_to' | 'sessions' | 'price_month' | 'price_session';
 
 /** The course page itself, with every word and number on it open for writing. */
@@ -219,8 +233,9 @@ function Maker({ row, rows, again }: { row?: Row; rows: Row[]; again: () => Prom
   const [saved, setSaved] = useState<Row>(
       () => row ?? { ...EMPTY, position: Math.max(-1, ...rows.map((c) => c.position)) + 1 },
     ),
-    [d, setD] = useState(saved),
-    [ownAddress, setOwn] = useState(false),
+    [d, setD] = useState(() => draftOf(row?.id ?? '') ?? saved),
+    [ownAddress, setOwn] = useState(() => !row && !!d.id),
+    [typing, setTyping] = useState<{ k: Numbers; text: string }>(),
     [error, setError] = useState<unknown>(),
     [wrong, setWrong] = useState<string>(),
     [busy, setBusy] = useState(false);
@@ -237,6 +252,16 @@ function Maker({ row, rows, again }: { row?: Row; rows: Row[]; again: () => Prom
       ({ currentLocation: a, nextLocation: b }) =>
         dirty && !free.current && a.pathname + a.search !== b.pathname + b.search,
     );
+  const draft = useRef({ id: row?.id ?? '', d, dirty });
+  draft.current = { id: row?.id ?? '', d: { ...d, id: ownAddress || row ? d.id : '' }, dirty };
+  useEffect(() => {
+    sessionStorage.removeItem(DRAFT);
+    const keepIt = () => {
+      if (draft.current.dirty) sessionStorage.setItem(DRAFT, JSON.stringify(draft.current));
+    };
+    addEventListener('signed-out', keepIt);
+    return () => removeEventListener('signed-out', keepIt);
+  }, []);
   useEffect(() => {
     if (!dirty) return;
     const stay = (e: BeforeUnloadEvent) => e.preventDefault();
@@ -276,9 +301,10 @@ function Maker({ row, rows, again }: { row?: Row; rows: Row[]; again: () => Prom
         'age_from',
         t('السن من 4 لـ 25، والأصغر الأول.', 'Ages go from 4 to 25, the smaller one first.'),
       );
-    if ((['sessions', 'price_month', 'price_session'] as const).some((k) => d[k] === 0))
+    const zero = (['sessions', 'price_month', 'price_session'] as const).find((k) => d[k] === 0);
+    if (zero)
       return stop(
-        'sessions',
+        zero,
         t('العدد والأسعار لازم تبقى أكبر من صفر.', 'The number and the prices must be more than zero.'),
       );
     if (half >= 0)
@@ -342,9 +368,7 @@ function Maker({ row, rows, again }: { row?: Row; rows: Row[]; again: () => Prom
         lang={k.slice(-2)}
         maxLength={max}
         value={d[k]}
-        onKeyDown={(e) => {
-          if (e.key === 'Enter') e.preventDefault();
-        }}
+        onKeyDown={oneLine}
         onChange={(e) => set({ [k]: e.target.value.replace(/\n/g, ' ') })}
       />
     </label>
@@ -357,12 +381,14 @@ function Maker({ row, rows, again }: { row?: Row; rows: Row[]; again: () => Prom
         dir="ltr"
         inputMode="numeric"
         autoComplete="off"
-        maxLength={5}
-        value={d[k] ?? ''}
+        maxLength={8}
+        value={typing?.k === k ? typing.text : (d[k] ?? '')}
+        onBlur={() => setTyping(undefined)}
         onChange={(e) => {
-          const n = e.target.value
-            .replace(/[٠-٩]/g, (c) => String(c.charCodeAt(0) - 1632))
-            .replace(/\D/g, '');
+          // whole numbers only: what follows a decimal point is dropped, not joined to the number
+          const text = western(e.target.value).replace(/[^\d.٫]/g, ''),
+            n = text.split(/[.٫]/)[0];
+          setTyping({ k, text });
           set({ [k]: n ? Number(n) : null });
         }}
       />
@@ -468,7 +494,8 @@ function Maker({ row, rows, again }: { row?: Row; rows: Row[]; again: () => Prom
             {d.stops.map((s, i) => (
               <li key={i}>
                 <span className="dot">{i + 1}</span>
-                <input
+                <textarea
+                  rows={1}
                   name={`stop_${i}_ar`}
                   dir="rtl"
                   lang="ar"
@@ -476,9 +503,11 @@ function Maker({ row, rows, again }: { row?: Row; rows: Row[]; again: () => Prom
                   aria-label={t(`الخطوة ${i + 1} بالعربي`, `Step ${i + 1} in Arabic`)}
                   placeholder="بالعربي"
                   value={s.ar}
-                  onChange={(e) => step(i, 'ar', e.target.value)}
+                  onKeyDown={oneLine}
+                  onChange={(e) => step(i, 'ar', e.target.value.replace(/\n/g, ' '))}
                 />
-                <input
+                <textarea
+                  rows={1}
                   name={`stop_${i}_en`}
                   dir="ltr"
                   lang="en"
@@ -486,7 +515,8 @@ function Maker({ row, rows, again }: { row?: Row; rows: Row[]; again: () => Prom
                   aria-label={t(`الخطوة ${i + 1} بالإنجليزي`, `Step ${i + 1} in English`)}
                   placeholder="English"
                   value={s.en}
-                  onChange={(e) => step(i, 'en', e.target.value)}
+                  onKeyDown={oneLine}
+                  onChange={(e) => step(i, 'en', e.target.value.replace(/\n/g, ' '))}
                 />
                 <button
                   type="button"

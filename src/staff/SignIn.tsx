@@ -16,7 +16,7 @@ const pause = (ms: number) =>
   );
 
 /** The form opens over the public site. A robot looks over it, and hides while the password is typed. */
-export function SignIn({ onDone }: { onDone: (me: Me) => void }) {
+export function SignIn({ ended, onDone }: { ended: boolean; onDone: (me: Me) => void }) {
   const { t, lang, toggle } = useLanguage(),
     navigate = useNavigate(),
     card = useRef<HTMLDivElement>(null);
@@ -87,7 +87,14 @@ export function SignIn({ onDone }: { onDone: (me: Me) => void }) {
             </Link>
           </div>
           <h1>{t('سجّل دخولك', 'Sign in')}</h1>
-          <p className="mute">{t('للمهندسين وإدارة الأكاديمية.', 'For instructors and academy staff.')}</p>
+          <p className="mute" role={ended ? 'status' : undefined}>
+            {ended
+              ? t(
+                  'الجلسة انتهت. ادخل تاني وهترجع لنفس الصفحة.',
+                  'Your session ended. Sign in again to return to the same page.',
+                )
+              : t('للمهندسين وإدارة الأكاديمية.', 'For instructors and academy staff.')}
+          </p>
           <form onSubmit={submit}>
             <label htmlFor="login">{t('رقم الموبايل أو اسم المستخدم', 'Mobile number or username')}</label>
             <input

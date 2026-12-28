@@ -153,7 +153,7 @@ test('a whole lesson is taught with the internet off, even after a reload', asyn
     await slide(page, i, 11);
   }
   await page.reload();
-  await slide(page, 1, 11);
+  await slide(page, 11, 11);
   await page.goto('/lessons');
   await expect(page.getByRole('heading', { name: 'النت مقطوع' })).toBeVisible();
   await page.getByRole('link', { name: '3-2' }).click();
@@ -423,4 +423,87 @@ test('a saved lesson opened from the list still starts when the internet drops',
   await page.getByRole('link', { name: 'درس 2-1' }).click();
   await page.getByRole('link', { name: 'ابدأ الشرح' }).click();
   await slide(page, 1, 13);
+});
+
+test('a reload keeps the slide, a press on the black screen brings it back, and the way back is one step', async ({
+  page,
+}) => {
+  await signIn(page, 'instructor');
+  await openLesson(page, '3-2');
+  await page.getByRole('button', { name: 'ابدأ الشرح' }).click();
+  await slide(page, 1, 11);
+  for (const n of [2, 3]) {
+    await page.keyboard.press('PageDown');
+    await slide(page, n, 11);
+  }
+  await page.reload();
+  await slide(page, 3, 11);
+  await page.keyboard.press('b');
+  await expect(page.locator('.stagew img:visible')).toHaveCount(0);
+  await page.keyboard.press('Space');
+  await slide(page, 3, 11);
+  await page.keyboard.press('b');
+  await page.locator('.stagew').click();
+  await slide(page, 3, 11);
+  await page.keyboard.press('Escape');
+  await expect(page).toHaveURL(/\/lessons\/[^/]+$/);
+  await page.goBack();
+  await expect(page).toHaveURL(/\/lessons\?/);
+});
+
+test('the search understands the names on the page', async ({ page }) => {
+  await signIn(page, 'instructor');
+  const find = page.getByLabel('دوّر على درس'),
+    found = page.locator('.find li a');
+  for (const [words, name] of [
+    ['درس ٣ - ٢', 'درس 3-2'],
+    ['3-2', 'درس 3-2'],
+    ['lesson 3-2', undefined],
+  ] as const) {
+    await find.fill(words);
+    if (name) await expect(found.first()).toContainText(name);
+    else await expect(page.getByText('مفيش درس بالاسم ده.')).toBeVisible();
+  }
+  await find.fill('درس');
+  await expect(found).toHaveCount(6);
+  await expect(page.getByText(/^وكمان \d+\./)).toBeVisible();
+  await find.fill('وحدة 3');
+  await expect(found.first()).toContainText('3-1');
+});
+
+test('after signing in, the page that was asked for opens', async ({ page }) => {
+  await page.goto('/lessons?course=bac2&term=1&unit=3');
+  await expect(page).toHaveURL(/\/sign-in$/);
+  await page.getByLabel('رقم الموبايل أو اسم المستخدم').fill('instructor');
+  await page.getByLabel('الباسورد').fill(SAMPLE_PASSWORD);
+  await page.getByRole('button', { name: 'ادخل' }).click();
+  await expect(page).toHaveURL(/\/lessons\?course=bac2&term=1&unit=3$/);
+  // signing out by choice starts over
+  await page.getByRole('button', { name: 'خروج' }).click();
+  await signIn(page, 'instructor');
+});
+
+test('new slides are the ones taught, even when older ones are kept on the device', async ({ page }) => {
+  await signIn(page, 'instructor');
+  await openLesson(page, '4-1');
+  await page.getByRole('button', { name: 'ابدأ الشرح' }).click();
+  await expect(page.locator('.stagew img:visible')).toHaveCount(1);
+  await page.keyboard.press('Escape');
+  await expect(page).toHaveURL(/\/lessons\//);
+  const id = page.url().split('/lessons/')[1]!.split('?')[0]!,
+    fresh = { count: 0 };
+  // the server now has a version with its last slide removed
+  await page.route('**/api/present', async (route) => {
+    const answer = await route.fetch(),
+      lesson = await answer.json();
+    fresh.count = lesson.slides.length - 1;
+    await route.fulfill({
+      response: answer,
+      json: { ...lesson, version: 'newer', slides: lesson.slides.slice(0, -1) },
+    });
+  });
+  await page.goto(`/teach/${id}`);
+  await expect(page.getByRole('img', { name: /^سلايد 1 من/ })).toBeVisible();
+  expect(fresh.count).toBeGreaterThan(0);
+  await expect(page.getByRole('img', { name: `سلايد 1 من ${fresh.count}`, exact: true })).toBeVisible();
 });

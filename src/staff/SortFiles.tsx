@@ -131,7 +131,7 @@ export function SortFiles({
   };
 
   return (
-    <Dialog className="big" label={t('كل ملف رايح فين', 'Where each file goes')} onClose={onClose}>
+    <Dialog keep className="big" label={t('كل ملف رايح فين', 'Where each file goes')} onClose={onClose}>
       <header>
         <h2>{t('كل ملف رايح فين', 'Where each file goes')}</h2>
         <button type="button" className="btn line" onClick={onClose}>

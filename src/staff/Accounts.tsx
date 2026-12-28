@@ -150,7 +150,7 @@ function Editor({
     setBusy(false);
   };
   return (
-    <Dialog className="big issue" label={title} onClose={onClose}>
+    <Dialog keep className="big issue" label={title} onClose={onClose}>
       <header>
         <h2>{sent ? t(`حساب ${d.name.trim()} جاهز`, `${d.name.trim()}'s account is ready`) : title}</h2>
         <button

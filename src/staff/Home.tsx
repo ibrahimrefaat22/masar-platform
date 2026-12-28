@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
+import { western } from '../../shared/digits.ts';
 import { post, useLoad } from '../api.ts';
 import { useLanguage, useTitle } from '../i18n.tsx';
 import { Icon, Segments } from '../parts.tsx';
@@ -37,14 +38,20 @@ const grade = (name: string) =>
   name.replace(/^(بكالوريا|Baccalaureate): ?/, '').replace(/^[a-z]/, (c) => c.toUpperCase());
 /** So that a search finds a word however its letters are written. */
 const plain = (s: string) =>
-  s
+  western(s)
     .toLowerCase()
     .replace(/[\u064B-\u0652]/g, '')
     .replace(/[أإآ]/g, 'ا')
     .replace(/ة/g, 'ه')
     .replace(/ى/g, 'ي')
-    .replace(/[٠-٩]/g, (d) => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d)))
-    .trim();
+    .replace(/\s*-\s*/g, '-')
+    .trim()
+    .split(/[\s:،]+/)
+    .map((word) => word.replace(/^ال(?=..)/, ''))
+    .filter(Boolean);
+/** A number finds that unit or that lesson only: 1 finds 1-3 and not 10-3. */
+const has = (words: string[], asked: string) =>
+  words.some((w) => (/^\d+$/.test(asked) ? w === asked || w.startsWith(`${asked}-`) : w.includes(asked)));
 
 /** The lesson that is open now: the last one taught, or the one after it when it was finished. */
 export function nowIn(lessons: LessonLine[], recent = recentLessons()) {
@@ -191,14 +198,18 @@ function Today({ courses }: { courses: LibraryCourse[] }) {
 export function Find({ courses, quick = false }: { courses: LibraryCourse[]; quick?: boolean }) {
   const { t, lang } = useLanguage(),
     rowName = useRowName(),
+    unitName = useUnitName(),
     [text, setText] = useState(''),
-    words = plain(text);
-  const found = words
-    ? courses
-        .flatMap((c) => c.lessons.map((l) => ({ l, c })))
-        .filter(({ l }) => lessonCode(l).startsWith(words) || plain(`${l.ar} ${l.en}`).includes(words))
-        .slice(0, 6)
-    : [];
+    asked = plain(text);
+  const all = asked.length
+      ? courses
+          .flatMap((c) => c.lessons.map((l) => ({ l, c })))
+          .filter(({ l, c }) => {
+            const words = plain(`${rowName(l, c.unit)} ${unitName(c.unit)} ${l.unit} ${l.ar} ${l.en}`);
+            return asked.every((w) => has(words, w));
+          })
+      : [],
+    found = all.slice(0, 6);
   const label = <label htmlFor="find">{t('دوّر على درس', 'Find a lesson')}</label>;
   return (
     <section className={quick ? 'find quick' : 'find'}>
@@ -224,7 +235,15 @@ export function Find({ courses, quick = false }: { courses: LibraryCourse[]; qui
           ))}
         </ul>
       )}
-      {words && !found.length && (
+      {all.length > found.length && (
+        <p className="mute" role="status">
+          {t(
+            `وكمان ${all.length - found.length}. اكتب كلمة تانية عشان تقرّب.`,
+            `And ${all.length - found.length} more. Add a word to narrow it down.`,
+          )}
+        </p>
+      )}
+      {asked.length > 0 && !found.length && (
         <p className="mute" role="status">
           {t('مفيش درس بالاسم ده.', 'No lesson matches.')}
         </p>
@@ -234,7 +253,7 @@ export function Find({ courses, quick = false }: { courses: LibraryCourse[]; qui
 }
 
 /** For the owner and the supervisor: how much of each course is ready. */
-function Progress({ courses }: { courses: LibraryCourse[] }) {
+function Progress({ courses, edits }: { courses: LibraryCourse[]; edits: string[] }) {
   const { t, lang } = useLanguage(),
     unitName = useUnitName();
   const parts: [string, (l: LessonLine) => unknown][] = [
@@ -269,19 +288,21 @@ function Progress({ courses }: { courses: LibraryCourse[] }) {
                   );
                 })}
               </ul>
-              <Link
-                className="btn line"
-                viewTransition
-                to={
-                  gap
-                    ? `/content?course=${c.id}&term=${gap.term}&unit=${gap.unit}`
-                    : `/content?course=${c.id}`
-                }
-              >
-                {gap
-                  ? t(`كمّل ${unitName(c.unit)} ${gap.unit}`, `Continue ${unitName(c.unit)} ${gap.unit}`)
-                  : t('افتح المحتوى', 'Open the content')}
-              </Link>
+              {edits.includes(c.id) && (
+                <Link
+                  className="btn line"
+                  viewTransition
+                  to={
+                    gap
+                      ? `/content?course=${c.id}&term=${gap.term}&unit=${gap.unit}`
+                      : `/content?course=${c.id}`
+                  }
+                >
+                  {gap
+                    ? t(`كمّل ${unitName(c.unit)} ${gap.unit}`, `Continue ${unitName(c.unit)} ${gap.unit}`)
+                    : t('افتح المحتوى', 'Open the content')}
+                </Link>
+              )}
             </article>
           );
         })}
@@ -296,10 +317,6 @@ export function Home() {
   const { t } = useLanguage(),
     me = useMe(),
     { data, error, again } = useLoad(useCallback(loadLibrary, []), 'library');
-  useEffect(() => {
-    addEventListener('online', again);
-    return () => removeEventListener('online', again);
-  }, [again]);
   if (error?.status === 0) return <Kept />;
   if (!data)
     return (
@@ -330,7 +347,7 @@ export function Home() {
     <div className="wrap home">
       <Today courses={courses} />
       <Find courses={courses} />
-      {me && me.role !== 'instructor' && <Progress courses={courses} />}
+      {me && me.role !== 'instructor' && <Progress courses={courses} edits={me.edits} />}
     </div>
   );
 }

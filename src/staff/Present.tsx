@@ -1,11 +1,14 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
+import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router';
+import { western } from '../../shared/digits.ts';
+import { post } from '../api.ts';
 import { useLanguage, useTitle } from '../i18n.tsx';
 import { Icon } from '../parts.tsx';
 import { keepLesson, openKept } from './offline.ts';
 import { remember } from './recent.ts';
 import { fillScreen, Thumb } from './show.tsx';
 import { enlarge } from './sharpen.ts';
+import type { Shown } from './types.ts';
 
 const loaded = (picture: HTMLImageElement) =>
   picture.decode().then(
@@ -201,7 +204,8 @@ export function Present() {
   const { id = '' } = useParams(),
     [params] = useSearchParams(),
     { t, lang } = useLanguage(),
-    navigate = useNavigate();
+    navigate = useNavigate(),
+    fromLesson = (useLocation().state as { lesson?: boolean } | null)?.lesson === true;
   const [pictures, setPictures] = useState<string[] | null>(),
     [blobs, setBlobs] = useState<Blob[]>([]),
     [every, setEvery] = useState(false),
@@ -210,7 +214,8 @@ export function Present() {
     [black, setBlack] = useState(false),
     [quiet, setQuiet] = useState(false),
     [field, setField] = useState('1'),
-    [edge, setEdge] = useState<string>();
+    [edge, setEdge] = useState<string>(),
+    [empty, setEmpty] = useState(false);
   const bar = useRef<HTMLDivElement>(null),
     spot = useRef<HTMLDivElement>(null),
     touch = useRef<{ x: number; y: number }>(null),
@@ -222,13 +227,18 @@ export function Present() {
     let urls: string[] = [],
       gone = false;
     (async () => {
-      // teach from this device; ask the server only when the lesson is not here
-      const kept =
-        (await openKept(id)) ??
-        (await keepLesson(id, () => {}).then(
+      // teach from this device, after a short question to the server: are these still the current slides?
+      let kept = await openKept(id);
+      const now = await post<Shown | null>('present', { lesson: id }, AbortSignal.timeout(2500)).catch(
+        () => undefined,
+      );
+      if (now && !now.slides.length && !kept && !gone) setEmpty(true);
+      if (now === undefined ? !kept : now?.version && now.version !== kept?.lesson.version)
+        // with older slides here, a slow connection does not hold the class for long
+        kept = await keepLesson(id, () => {}, kept ? AbortSignal.timeout(20000) : undefined).then(
           () => openKept(id),
-          () => null,
-        ));
+          () => kept,
+        );
       if (gone) return;
       urls = kept?.pictures.map((p) => URL.createObjectURL(p)) ?? [];
       setBlobs(kept?.pictures ?? []);
@@ -243,8 +253,17 @@ export function Present() {
     };
   }, [id]);
   useEffect(() => {
-    if (all) remember({ id, slide: at + 1, all });
+    if (!all) return;
+    remember({ id, slide: at + 1, all });
+    // a reload opens the same slide
+    history.replaceState(history.state, '', at ? `?slide=${at + 1}` : location.pathname);
   }, [all, at, id]);
+  useEffect(
+    () => () => {
+      if (document.fullscreenElement) void document.exitFullscreen();
+    },
+    [],
+  );
 
   const go = useCallback(
     (n: number) => {
@@ -255,9 +274,10 @@ export function Present() {
   );
   useEffect(() => setField(String(at + 1)), [at]);
   const leave = useCallback(() => {
-    if (document.fullscreenElement) void document.exitFullscreen();
-    navigate(`/lessons/${id}`, { replace: true, viewTransition: true });
-  }, [id, navigate]);
+    // back to the lesson page that opened this one, or to a new one in its place
+    if (fromLesson) void navigate(-1);
+    else void navigate(`/lessons/${id}`, { replace: true, viewTransition: true });
+  }, [fromLesson, id, navigate]);
 
   // before the slide is painted, so that a press at that moment counts from the slide on the screen
   useLayoutEffect(() => {
@@ -280,7 +300,7 @@ export function Present() {
         e.key === 'ArrowDown' ||
         (!onButton && (e.key === ' ' || e.key === 'Enter'))
       )
-        go(at + 1);
+        go(black ? at : at + 1);
       else if (e.key === back || e.key === 'PageUp' || e.key === 'ArrowUp' || e.key === 'Backspace')
         go(at - 1);
       else if (e.key === 'Home') go(0);
@@ -294,7 +314,7 @@ export function Present() {
     };
     addEventListener('keydown', key);
     return () => removeEventListener('keydown', key);
-  }, [all, at, go, lang, leave]);
+  }, [all, at, black, go, lang, leave]);
 
   useEffect(() => {
     // the controls step aside when the mouse rests, and the screen stays awake
@@ -380,13 +400,19 @@ export function Present() {
     return (
       <main className="pres">
         <div className="lone">
-          <h1>{t('السلايدز مش محفوظة على الجهاز ده', 'The slides are not saved on this device')}</h1>
-          <p>
-            {t(
-              'افتح صفحة الدرس والنت شغال، واستنى علامة "جاهزة".',
-              'Open the lesson page while online, and wait for "Ready".',
-            )}
-          </p>
+          <h1>
+            {empty
+              ? t('سلايدز الدرس ده لسه بتتجهّز', 'The slides of this lesson are in progress')
+              : t('السلايدز مش محفوظة على الجهاز ده', 'The slides are not saved on this device')}
+          </h1>
+          {!empty && (
+            <p>
+              {t(
+                'افتح صفحة الدرس والنت شغال، واستنى علامة "جاهزة".',
+                'Open the lesson page while online, and wait for "Ready".',
+              )}
+            </p>
+          )}
           <Link className="btn" to="/lessons">
             {t('الدروس', 'Lessons')}
           </Link>
@@ -404,7 +430,8 @@ export function Present() {
       <div
         className="stagew"
         onClick={() => {
-          if (!swiped.current) go(at + 1);
+          // the first press on the black screen brings the same slide back
+          if (!swiped.current) go(black ? at : at + 1);
         }}
         onPointerDown={(e) => {
           touch.current = e.pointerType === 'touch' && e.isPrimary ? { x: e.clientX, y: e.clientY } : null;
@@ -444,7 +471,7 @@ export function Present() {
             onBlur={() => setField(String(at + 1))}
             onKeyDown={(e) => {
               if (e.key === 'Enter') {
-                const n = parseInt(field, 10);
+                const n = parseInt(western(field), 10);
                 if (n) go(n - 1);
                 e.currentTarget.blur();
               } else if (e.key === 'Escape') e.currentTarget.blur();
