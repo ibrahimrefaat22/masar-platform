@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Link } from 'react-router';
+import { Link, useNavigationType } from 'react-router';
 import type { Course, CourseType } from '../api.ts';
 import { AGE_SCENE } from '../config.ts';
 import { useLanguage } from '../i18n.tsx';
@@ -87,12 +87,20 @@ function AgePicker({
   );
 }
 
+/** The last choice, so that Back from a course finds it again. */
+let choice = { type: 'all' as CourseType | 'all', age: 10, byAge: false, open: '' };
+
 export function Courses({ courses }: { courses: Course[] }) {
   const { t, pick } = useLanguage(),
-    [type, setType] = useState<CourseType | 'all'>('all');
-  const [age, setAge] = useState(10),
-    [byAge, setByAge] = useState(false),
-    [open, setOpen] = useState(courses[0]!.id);
+    returned = useNavigationType() === 'POP',
+    [start] = useState(() => (returned ? choice : { type: 'all' as const, age: 10, byAge: false, open: '' })),
+    [type, setType] = useState<CourseType | 'all'>(start.type);
+  const [age, setAge] = useState(start.age),
+    [byAge, setByAge] = useState(start.byAge),
+    [open, setOpen] = useState(start.open || courses[0]!.id);
+  useEffect(() => {
+    choice = { type, age, byAge, open };
+  }, [type, age, byAge, open]);
   const shown = courses.filter((c) => suits(c, byAge ? age : null, type)),
     on = shown.find((c) => c.id === open) ?? shown[0];
   const wait = useRef(0);
@@ -124,7 +132,14 @@ export function Courses({ courses }: { courses: Course[] }) {
         <div className="chead">
           <h2>{t('اختار الكورس', 'Choose a course')}</h2>
           {byAge && (
-            <button type="button" className="chip" onClick={() => setByAge(false)}>
+            <button
+              type="button"
+              className="chip"
+              onClick={() => {
+                setByAge(false);
+                document.getElementById('ager')?.focus({ preventScroll: true });
+              }}
+            >
               {t(`سن ${age}`, `Age ${age}`)}
               <Icon name="close" />
               <span className="vh">{t('اعرض كل الأعمار', 'Show all ages')}</span>
@@ -145,7 +160,8 @@ export function Courses({ courses }: { courses: Course[] }) {
           </div>
         </div>
         <div
-          className={`shelf${shown.length < 4 ? ' few' : ''}`}
+          className={`shelf${shown.length < 4 ? ' few' : ''}${shown.length ? '' : ' bare'}`}
+          style={{ '--n': shown.length } as React.CSSProperties}
           ref={shelf}
           onPointerLeave={() => clearTimeout(wait.current)}
         >
@@ -166,7 +182,19 @@ export function Courses({ courses }: { courses: Course[] }) {
                   }}
                 >
                   <div className="o" />
-                  <button type="button" className="tab" aria-expanded={active} onClick={() => setOpen(c.id)}>
+                  <button
+                    type="button"
+                    className="tab"
+                    aria-expanded={active}
+                    onClick={(e) => {
+                      // this button leaves when its course opens, so the keyboard goes on inside it
+                      const card = e.currentTarget.parentElement!;
+                      setOpen(c.id);
+                      requestAnimationFrame(() =>
+                        card.querySelector<HTMLElement>('.more')?.focus({ preventScroll: true }),
+                      );
+                    }}
+                  >
                     <span>{name}</span>
                   </button>
                   <div className="info" inert={!active}>

@@ -97,9 +97,6 @@ main > #inside {
     z-index: 5;
   }
 }
-[lang='en'] .deck {
-  --x: 72%;
-}
 [lang='en'] .next .last {
   animation-name: tucken;
 }

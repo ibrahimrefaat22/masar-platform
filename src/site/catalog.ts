@@ -1,12 +1,23 @@
 import { get, type Course, type CourseType } from '../api.ts';
 
-let kept: Promise<Course[]> | undefined;
+let kept: Promise<Course[]> | undefined,
+  failed = false;
+/** Sent when the courses come after a request that failed. */
+export const ARRIVED = 'masar-courses';
 /** Published courses, asked for once per visit. A failed request is tried again next time. */
 export const loadCourses = () =>
-  (kept ??= get<Course[]>('courses').catch((e) => {
-    kept = undefined;
-    throw e;
-  }));
+  (kept ??= get<Course[]>('courses').then(
+    (courses) => {
+      if (failed) queueMicrotask(() => dispatchEvent(new Event(ARRIVED)));
+      failed = false;
+      return courses;
+    },
+    (e) => {
+      kept = undefined;
+      failed = true;
+      throw e;
+    },
+  ));
 
 /** After the owner changes a course, the site asks again. */
 export const forgetCourses = () => {
@@ -33,9 +44,10 @@ export const lookOf = (c: Pick<Course, 'id' | 'type'>) => KNOWN[c.id] ?? BY_TYPE
 export const suits = (c: Course, age: number | null, type: CourseType | 'all') =>
   (type === 'all' || c.type === type) && (age === null || (age >= c.from && age <= c.to));
 
-/** The three courses nearest in age. Those of the same type come first. */
+/** The three courses nearest in age. Those that the same student can take, and those of the same type, come first. */
 export const near = (courses: Course[], to: Course) => {
-  const gap = (c: Course) => Math.abs(c.from - to.from) + (c.type === to.type ? 0 : 3);
+  const gap = (c: Course) =>
+    Math.abs(c.from - to.from) + (c.type === to.type ? 0 : 3) + (c.from <= to.to && c.to >= to.from ? 0 : 6);
   return courses
     .filter((c) => c.id !== to.id)
     .sort((a, b) => gap(a) - gap(b))

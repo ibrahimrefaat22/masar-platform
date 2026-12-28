@@ -48,7 +48,7 @@ export function Parents({ page = false }: { page?: boolean }) {
       <div className="wrap parents">
         <div className="scene" ref={host} />
         <div>
-          <Title>{t('إنت كولي أمر هتتابع إزاي؟', 'How do you follow as a parent?')}</Title>
+          <Title>{t('إنت كولي أمر هتتابع إزاي؟', 'How do you follow your child’s progress?')}</Title>
           <p>{t('كله على واتساب، من غير ما تنزّل حاجة.', 'All on WhatsApp, with nothing to install.')}</p>
           <ul className="asks">
             {ASKS.map(([q, a], i) => (

@@ -24,6 +24,11 @@ main > section:first-child h1 {
   font-size: 19px;
   color: var(--mute);
 }
+/* while the courses load, the footer waits below the screen instead of jumping down later */
+main > section > .lone {
+  min-height: 100svh;
+  align-content: start;
+}
 .acts {
   display: flex;
   flex-wrap: wrap;

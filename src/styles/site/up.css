@@ -16,9 +16,6 @@
     box-shadow: 0 8px 24px rgb(10 10 10/0.28);
   }
 }
-body.on-open .bar .float {
-  display: none;
-}
 .toup {
   position: fixed;
   z-index: 6;
@@ -75,6 +72,7 @@ body.on-open .bar .float {
     width: 54px;
     height: 54px;
   }
+  body:not(.past) .float,
   .on-road .float,
   .reading .float,
   .reading .toup {

@@ -385,3 +385,46 @@ test('a parent asks, and one answer is open at a time', async ({ page }) => {
   await expect(asks.locator('[aria-expanded=true]')).toHaveCount(1);
   expect(seen).toEqual([]);
 });
+
+test('a reload returns to the same place, and Back from a course finds the same choice', async ({ page }) => {
+  await page.goto('/courses');
+  await page.locator('#ager').fill('15');
+  await expect(page.getByRole('button', { name: /سن 15/ })).toBeVisible();
+  await page.locator('.sh.on .more').click();
+  await expect(page).toHaveURL(/\/courses\/[a-z0-9]+$/);
+  await page.goBack();
+  await expect(page.getByRole('button', { name: /سن 15/ })).toBeVisible();
+  await page.mouse.move(700, 300);
+  await page.mouse.wheel(0, 300);
+  await page.waitForTimeout(400);
+  const place = await page.evaluate(() => Math.round(scrollY));
+  expect(place).toBeGreaterThan(300);
+  await page.reload();
+  await expect(page.getByRole('heading', { name: 'اختار الكورس' })).toBeVisible();
+  await expect.poll(() => page.evaluate(() => Math.round(scrollY))).toBe(place);
+});
+
+test('every question is asked once on the page of questions', async ({ page }) => {
+  await page.goto('/faq');
+  const asked = await page.locator('details summary').allTextContents();
+  expect(asked.length).toBeGreaterThan(8);
+  expect(new Set(asked).size).toBe(asked.length);
+});
+
+test('Back closes the menu, and the game drops a message that is no longer true', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 800 });
+  await page.goto('/about');
+  await page.getByRole('button', { name: 'المنيو', exact: true }).click();
+  await page.getByRole('dialog').getByRole('link', { name: 'الأسئلة الشائعة' }).click();
+  await expect(page).toHaveURL(/\/faq$/);
+  await page.getByRole('button', { name: 'المنيو', exact: true }).click();
+  await expect(page.getByRole('dialog')).toBeVisible();
+  await page.goBack();
+  await expect(page).toHaveURL(/\/about$/);
+  await expect(page.getByRole('dialog')).toBeHidden();
+  await page.goto('/courses/scratch');
+  const message = page.locator('#msg');
+  await expect(message).toContainText('البرنامج ناقص أمر');
+  await page.locator('#prog button').last().click();
+  await expect(message).toBeEmpty();
+});

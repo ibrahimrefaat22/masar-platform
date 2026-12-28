@@ -188,13 +188,16 @@ export function Hero({ courses }: { courses: Course[] }) {
             </div>
           );
         })}
+        <p className="vh" role="status">
+          {t(`محطة ${STATIONS[near]!.name[0]}`, `Station: ${STATIONS[near]!.name[1]}`)}
+        </p>
         <nav className="stops" aria-label={t('المحطات', 'Stations')}>
           <button
             type="button"
             className="hop"
-            disabled={!near}
+            aria-disabled={!near}
             aria-label={t('المحطة اللي قبلها', 'Previous station')}
-            onClick={() => step(-1)}
+            onClick={() => near > 0 && step(-1)}
           >
             <Icon name={t('next', 'prev') as 'next' | 'prev'} />
           </button>
@@ -208,9 +211,9 @@ export function Hero({ courses }: { courses: Course[] }) {
           <button
             type="button"
             className="hop"
-            disabled={near === last}
+            aria-disabled={near === last}
             aria-label={t('المحطة اللي بعدها', 'Next station')}
-            onClick={() => step(1)}
+            onClick={() => near < last && step(1)}
           >
             <Icon name={t('prev', 'next') as 'next' | 'prev'} />
           </button>

@@ -24,7 +24,9 @@ const MESSAGES = {
 /** The visitor writes a small program and drives the robot to the flag. */
 export function Game() {
   const { t } = useLanguage(),
-    box = useRef<HTMLDivElement>(null);
+    box = useRef<HTMLDivElement>(null),
+    list = useRef<HTMLDivElement>(null),
+    note = useRef<HTMLParagraphElement>(null);
   const [program, setProgram] = useState<Command[]>(['f', 'f', 'r', 'f', 'f', 'l', 'f']),
     [now, setNow] = useState<number | null>(null),
     [message, setMessage] = useState<keyof typeof MESSAGES | null>('start');
@@ -35,7 +37,7 @@ export function Game() {
   });
   const busy = now !== null;
   const run = async () => {
-    if (busy || !board.current) return;
+    if (busy) return;
     if (!program.length) return setMessage('empty');
     setNow(-1);
     setMessage(null);
@@ -44,13 +46,29 @@ export function Game() {
         block: 'center',
         behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth',
       });
-    const end = await board.current.run(program, setNow);
+    // pressed before the robot has arrived: it starts as soon as it is here
+    for (let i = 0; i < 80 && !board.current; i++) await new Promise((done) => setTimeout(done, 100));
+    const end = await board.current?.run(program, setNow);
     setNow(null);
-    setMessage(end);
+    setMessage(end ?? 'start');
+    if (innerWidth < 861) requestAnimationFrame(() => note.current?.scrollIntoView({ block: 'nearest' }));
   };
   const add = (k: Command) => {
     if (program.length >= 12) setMessage('full');
-    else setProgram([...program, k]);
+    else {
+      setProgram([...program, k]);
+      setMessage(null);
+    }
+  };
+  const remove = (i: number) => {
+    if (busy) return;
+    setProgram(program.filter((_, j) => j !== i));
+    setMessage(null);
+    // the pressed button is gone: the keyboard goes on from the one in its place
+    requestAnimationFrame(() => {
+      const left = list.current?.querySelectorAll('button');
+      (left?.[Math.min(i, left.length - 1)] ?? document.getElementById('go'))?.focus({ preventScroll: true });
+    });
   };
   return (
     <section id="play">
@@ -68,16 +86,14 @@ export function Game() {
           <div className="gl" ref={host} />
         </div>
         <div className="code">
-          <div id="prog">
+          <div id="prog" ref={list}>
             {program.map((k, i) => (
               <button
                 key={i}
                 type="button"
                 className={`${k === 'f' ? '' : 't'}${i === now ? ' now' : ''}`}
                 aria-label={`${t('شيل', 'Remove')} ${t(...NAMES[k])}`}
-                onClick={() => {
-                  if (!busy) setProgram(program.filter((_, j) => j !== i));
-                }}
+                onClick={() => remove(i)}
               >
                 <Icon name={k} />
                 {t(...NAMES[k])}
@@ -93,7 +109,8 @@ export function Game() {
             ))}
           </div>
           <div className="run">
-            <button type="button" id="go" disabled={busy} onClick={run}>
+            {/* stays focused while the robot moves */}
+            <button type="button" id="go" aria-disabled={busy} onClick={run}>
               {t('شغّل', 'Run')}
             </button>
             <button
@@ -108,7 +125,7 @@ export function Game() {
               {t('امسح', 'Clear')}
             </button>
           </div>
-          <p id="msg" role="status">
+          <p id="msg" role="status" ref={note}>
             {message && t(...(MESSAGES[message] as [string, string]))}
           </p>
         </div>

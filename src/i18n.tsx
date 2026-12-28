@@ -12,6 +12,10 @@ interface Language {
 
 const Context = createContext<Language | null>(null);
 const KEY = 'masar-lang';
+const ABOUT: Words = [
+  'برمجة وروبوتكس ومنهج البكالوريا، من سن 6 لـ 18. أونلاين لايف أو في الأكاديمية.',
+  'Programming, robotics and the Baccalaureate curriculum, ages 6 to 18. Live online or at the academy.',
+];
 const saved = (): Lang => {
   try {
     return localStorage.getItem(KEY) === 'en' ? 'en' : 'ar';
@@ -21,7 +25,7 @@ const saved = (): Lang => {
 };
 
 /** Draws the change as one picture over the other, unless the visitor asked for less motion. */
-export function transition(kind: 'ar' | 'en' | 'page', change: () => void) {
+export function transition(kind: Lang, change: () => void) {
   const root = document.documentElement;
   if (!document.startViewTransition || matchMedia('(prefers-reduced-motion: reduce)').matches)
     return change();
@@ -40,6 +44,7 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
   useLayoutEffect(() => {
     document.documentElement.lang = lang;
     document.documentElement.dir = lang === 'en' ? 'ltr' : 'rtl';
+    document.querySelector<HTMLMetaElement>('meta[name=description]')!.content = ABOUT[+(lang === 'en')]!;
   }, [lang]);
   const toggle = useCallback(() => {
     const next = lang === 'en' ? 'ar' : 'en';

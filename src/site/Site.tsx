@@ -1,11 +1,21 @@
-import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useState, type ReactNode } from 'react';
 import { Outlet, useLocation, useNavigationType } from 'react-router';
 import { useLanguage } from '../i18n.tsx';
 import { Icon } from '../parts.tsx';
 import { Footer, Header } from './Header.tsx';
 
-/** Where each visited page was left, so that Back returns to the same place. */
+/** Where each visited page was left, so that Back and a reload return to the same place. For this tab only. */
+const KEY = 'masar-places';
 const places = new Map<string, number>();
+try {
+  const [opened] = performance.getEntriesByType('navigation') as PerformanceNavigationTiming[];
+  if (opened?.type !== 'navigate')
+    for (const [k, y] of JSON.parse(sessionStorage.getItem(KEY) ?? '[]') as [string, number][])
+      places.set(k, y);
+  addEventListener('pagehide', () => sessionStorage.setItem(KEY, JSON.stringify([...places].slice(-40))));
+} catch {
+  /* no storage: only Back inside the visit remembers */
+}
 
 /** Goes to a place and stays there while the page is still filling up, until the visitor moves or two seconds pass. */
 function hold(top: number) {
@@ -27,16 +37,15 @@ function hold(top: number) {
 
 /** A new page opens at its top. Back and Forward return to where the visitor was. */
 function usePlace() {
-  const { key } = useLocation(),
-    type = useNavigationType(),
-    first = useRef(true);
+  const { key: visit, pathname } = useLocation(),
+    key = `${visit} ${pathname}`,
+    type = useNavigationType();
   useLayoutEffect(() => {
     if (type !== 'POP') {
       scrollTo({ top: 0, behavior: 'instant' });
       document.querySelector('main')?.focus({ preventScroll: true });
     }
-    const letGo = type === 'POP' && !first.current ? hold(places.get(key) ?? 0) : undefined;
-    first.current = false;
+    const letGo = type === 'POP' && places.has(key) ? hold(places.get(key)!) : undefined;
     const keep = () => {
       places.set(key, scrollY);
     };
@@ -58,6 +67,8 @@ function Up() {
       const down = scrollY - last,
         end = scrollY + innerHeight > document.documentElement.scrollHeight - 60;
       setOn(scrollY > innerHeight * 1.2);
+      // the first screen has its own WhatsApp button, and the floating one would cover its words
+      document.body.classList.toggle('past', scrollY > innerHeight * 0.6);
       if (Math.abs(down) > 8 || end) {
         document.body.classList.toggle('reading', down > 0 && !end);
         last = scrollY;
@@ -67,7 +78,7 @@ function Up() {
     addEventListener('scroll', look, { passive: true });
     return () => {
       removeEventListener('scroll', look);
-      document.body.classList.remove('reading');
+      document.body.classList.remove('reading', 'past');
     };
   }, []);
   const go = () =>

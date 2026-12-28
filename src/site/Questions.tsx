@@ -92,9 +92,10 @@ const TITLES: Record<Topic, Words> = {
   parents: ['لأولياء الأمور', 'For parents'],
 };
 
-function Answers({ topic }: { topic: Topic }) {
+/** `told` are the topics before this one on the page: a question of theirs is not asked twice. */
+function Answers({ topic, told = [] }: { topic: Topic; told?: readonly Topic[] }) {
   const { t } = useLanguage();
-  return QUESTIONS.filter((q) => q.in.includes(topic)).map((q) => (
+  return QUESTIONS.filter((q) => q.in.includes(topic) && !told.some((x) => q.in.includes(x))).map((q) => (
     <details key={q.ask[0]} name={`faq-${topic}`}>
       <summary>
         {t(...q.ask)}
@@ -126,7 +127,8 @@ export function Questions({ topic }: { topic: Topic }) {
   );
 }
 
-/** Every question, by topic. */
+const ORDER = ['courses', 'bac', 'parents'] as const;
+/** Every question once, by topic. */
 export function AllQuestions() {
   const { t } = useLanguage();
   return (
@@ -138,10 +140,10 @@ export function AllQuestions() {
           <WhatsApp className="btn">{t('اسأل على واتساب', 'Ask on WhatsApp')}</WhatsApp>
         </div>
         <div className="topics">
-          {(['courses', 'bac', 'parents'] as const).map((topic) => (
+          {ORDER.map((topic, i) => (
             <div key={topic}>
               <h2>{t(...TITLES[topic])}</h2>
-              <Answers topic={topic} />
+              <Answers topic={topic} told={ORDER.slice(0, i)} />
             </div>
           ))}
         </div>

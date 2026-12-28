@@ -55,12 +55,6 @@ html[data-vt='ar']::view-transition-old(root) {
     clip-path: polygon(-16% 0, -15.7% 0, -1.7% 100%, -16% 100%);
   }
 }
-html[data-vt='page']::view-transition-old(root) {
-  animation: gone 0.16s both;
-}
-html[data-vt='page']::view-transition-new(root) {
-  animation: come 0.3s 0.08s both;
-}
 @keyframes gone {
   to {
     opacity: 0;

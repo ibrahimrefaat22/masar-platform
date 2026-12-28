@@ -121,6 +121,9 @@
 .s5 p {
   margin-inline: auto;
 }
+.flat .s5 p {
+  margin-inline: 0;
+}
 .night .say p {
   color: #e6e6e6;
 }
@@ -174,7 +177,7 @@
   background: #fff;
   color: var(--ink);
 }
-.hop:disabled {
+.hop[aria-disabled='true'] {
   opacity: 0.25;
 }
 .halts::before,

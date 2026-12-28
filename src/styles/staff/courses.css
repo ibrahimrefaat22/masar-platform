@@ -383,6 +383,21 @@
   }
   .sill {
     padding-top: 8px;
+    gap: 6px;
+  }
+  .sill .sw {
+    width: 66px;
+  }
+  .sill .sw[aria-checked='true'] i {
+    inset-inline-start: 27px;
+  }
+  .sill .move {
+    flex: none;
+    width: 44px;
+    height: 44px;
+  }
+  .sill span {
+    font-size: 15px;
   }
   .savebar a + .btn,
   .savebar a span {

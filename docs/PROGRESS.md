@@ -30,6 +30,7 @@ The working list. Update it with every commit. Resume from the first step that i
 | 24 | Separate public pages and a new menu (DEC-101) | Home, About, Courses, Baccalaureate, Parents, Common questions and Contact, one shared frame (`src/site/Site.tsx`), the open page marked in the menu, instructor sign-in in the menu, a message written for the chosen course, a button back to the top, and Back returns to the same place, also while the page is still filling up. The home page is 6.5 screens on a computer instead of 16.3 | Done |
 | 25 | Tidy code | All code formatted with Prettier and checked on GitHub. The three large CSS files are now one file for each screen, with its phone rules inside, and unused classes are gone. The look was compared element by element before and after: 288 screens on five widths, no difference. A press on the road is marked at once, also before the 3D is drawn | Done |
 | 26 | Course page, and the robot game back on the home page | The price, sessions and age are in the first screen, also on a short phone. Then the subject of each unit on the road, the free slides turned by hand, the robot game for the youngest courses, questions, three other courses with their 3D objects, and a WhatsApp message that names the course. The game is on the home page again, after the lesson from inside | Done |
+| 27 | Review of the whole website | Three independent reviews (server, instructor and admin pages, public pages), then the fixes. **Scrolling:** nothing holds the page any more, and 3D materials are prepared beside the page. The longest stop on a first visit went from 1.3 seconds to under 0.1 on the test computer. **Menu:** five links, and sign-in is an icon. **Teaching:** always the newest slides, and a reload keeps the slide. **Work in progress:** a press beside a form, an ended session or another tab no longer loses it. **Server:** order, visibility and account switches change only themselves, an empty lesson can be removed, sign-in limits also count the name. 84 browser tests and 72 others | Done 2026-12-28 |
 
 ## Rules while working
 
@@ -50,6 +51,15 @@ The working list. Update it with every commit. Resume from the first step that i
 - Age picker scene: balloons, cake or growing robot. All three stay until one is chosen.
 - Review of the design changes of step 12, and any further ones.
 - Slides exported at 2560 or 3840 pixels wide, if the originals allow it.
+
+## Known and left for later
+
+- Two people who edit all fields of the same course or account at the same time: the last one saves over the other. The links window sends the titles it opened with.
+- The type and size of an uploaded file are taken from the browser. Only signed-in staff can upload.
+- An account whose creation stops in the middle must be deleted by hand in Supabase (`SETUP.md`).
+- A missing file under `/assets/` is answered with the home page. To check on Cloudflare before release.
+- With reduced motion on, 3D scenes still redraw a still picture.
+- Not tested yet: Safari, Firefox, a real phone, a real screen reader.
 
 ## Notes
 - Migration `0004_papers.sql` added unit exams, reviews, online exam answers and the form link. Four real lessons, two for each year, were taught to the end with the internet off.

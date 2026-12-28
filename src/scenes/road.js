@@ -747,20 +747,21 @@ export function mountRoad(trip, { lang, onNear, signal }) {
   F[4].add(g4);
   mesh(new THREE.CylinderGeometry(5.1, 4.2, 0.7, 72), M.stone, 0, 0, 0, g4);
   mesh(new THREE.CylinderGeometry(0.8, 1.4, 8.6, 32), M.stone, 0, -4.6, 0, g4);
-  const CODE = [
-    'name = input("اسمك إيه؟ ")',
+  const code = (ask, hello, done) => [
+    `name = input("${ask} ")`,
     '',
     'for i in range(3):',
-    '    print("أهلا", name)',
+    `    print("${hello}", name)`,
     '',
     'score = 0',
     'while score < 10:',
     '    score = score + 1',
-    'print("مبروك!")',
+    `print("${done}")`,
   ];
+  const CODES = [code('اسمك إيه؟', 'أهلا', 'مبروك!'), code('Your name?', 'Hello', 'Well done!')];
   let typed = 0,
     typeT = 0;
-  const total = CODE.join('').length;
+  const total = Math.max(...CODES.map((c) => c.join('').length));
   const codeL = label(1024, 660, (x, W, H) => {
     x.fillStyle = '#0A0A0A';
     x.fillRect(0, 0, W, H);
@@ -778,7 +779,7 @@ export function mountRoad(trip, { lang, onNear, signal }) {
     x.font = '600 34px "IBM Plex Mono", Menlo, monospace';
     let left = typed,
       done = false;
-    CODE.forEach((l, i) => {
+    CODES[+EN].forEach((l, i) => {
       const s = l.slice(0, Math.max(0, left));
       x.fillStyle = /^(for|while)/.test(l) ? '#C8F55A' : /print|input/.test(l) ? '#fff' : '#B9D79A';
       x.fillText(s, 44, 112 + i * 60);
@@ -1437,6 +1438,7 @@ export function mountRoad(trip, { lang, onNear, signal }) {
     },
     setLang(l) {
       EN = l === 'en';
+      codeL.go();
       relabel();
       if (cur >= 0 && trip.offsetHeight) enter(cur);
     },

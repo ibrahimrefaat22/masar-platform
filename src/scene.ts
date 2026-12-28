@@ -14,6 +14,7 @@ export function useScene<H>(
   latest.current = mount;
   useEffect(() => {
     const stop = new AbortController();
+    let off = false;
     const start = () => {
       if (!stop.signal.aborted && host.current)
         latest
@@ -24,6 +25,7 @@ export function useScene<H>(
           .catch((e: unknown) => {
             if (stop.signal.aborted) return;
             console.warn('3D is off:', e instanceof Error ? e.message : e);
+            off = true;
             document.body.classList.add('flat');
           });
     };
@@ -44,6 +46,9 @@ export function useScene<H>(
       near.disconnect();
       stop.abort();
       handle.current = null;
+      // a file that did not arrive may arrive on the next page. A device without 3D stays without it
+      if (off && document.createElement('canvas').getContext('webgl2'))
+        document.body.classList.remove('flat');
       if (idle !== undefined) {
         if ('cancelIdleCallback' in window) cancelIdleCallback(idle);
         else clearTimeout(idle);

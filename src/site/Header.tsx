@@ -1,11 +1,11 @@
-import { useState } from 'react';
-import { Link, NavLink } from 'react-router';
+import { useEffect, useState } from 'react';
+import { Link, NavLink, useLocation } from 'react-router';
 import { useLoad } from '../api.ts';
 import { isHere } from '../here.ts';
 import { useLanguage, type Words } from '../i18n.tsx';
 import { Dialog, Icon, WhatsApp } from '../parts.tsx';
 import { ACADEMY } from './academy.ts';
-import { loadCourses } from './catalog.ts';
+import { ARRIVED, loadCourses } from './catalog.ts';
 
 /** The bar holds the main pages only. The menu of a phone and the footer hold them all. */
 const PAGES: [path: string, label: Words, extra?: true][] = [
@@ -14,7 +14,7 @@ const PAGES: [path: string, label: Words, extra?: true][] = [
   ['/courses', ['الكورسات', 'Courses']],
   ['/baccalaureate', ['البكالوريا', 'Baccalaureate']],
   ['/parents', ['أولياء الأمور', 'Parents'], true],
-  ['/faq', ['الأسئلة الشائعة', 'FAQ'], true],
+  ['/faq', ['الأسئلة الشائعة', 'Common questions'], true],
   ['/contact', ['تواصل معنا', 'Contact']],
 ];
 
@@ -43,7 +43,10 @@ function MyPage({ className }: { className?: string }) {
 
 export function Header() {
   const { lang, t, toggle } = useLanguage(),
-    [open, setOpen] = useState(false);
+    [open, setOpen] = useState(false),
+    { key } = useLocation();
+  // Back on a phone does not leave the menu over another page
+  useEffect(() => setOpen(false), [key]);
   return (
     <header className="bar">
       <Link to="/" viewTransition aria-label={t('مسار، الصفحة الرئيسية', 'Masar, home page')}>
@@ -138,7 +141,12 @@ export function Details() {
 
 export function Footer() {
   const { t, pick } = useLanguage(),
-    { data: courses = [] } = useLoad(loadCourses, 'courses');
+    { data: courses = [], again } = useLoad(loadCourses, 'courses');
+  // the page asked again and got them
+  useEffect(() => {
+    addEventListener(ARRIVED, again);
+    return () => removeEventListener(ARRIVED, again);
+  }, [again]);
   return (
     <footer>
       <div className="wrap">

@@ -26,10 +26,11 @@ export function Slides({ course, children }: { course: Course; children?: ReactN
         role="group"
         aria-label={t(`سلايدز ${name}`, `Slides of ${name}`)}
         onPointerDown={(e) => {
-          from.current = e.clientX;
+          from.current = e.button ? null : e.clientX;
         }}
         onPointerUp={(e) => {
-          const moved = e.clientX - (from.current ?? e.clientX);
+          if (from.current === null) return;
+          const moved = e.clientX - from.current;
           from.current = null;
           if (Math.abs(moved) > 40) go(moved > 0 === (document.dir === 'rtl') ? 1 : -1);
           else setBig(true);
@@ -76,7 +77,16 @@ export function Slides({ course, children }: { course: Course; children?: ReactN
               <Icon name="close" />
             </button>
           </form>
-          <div dir="ltr" tabIndex={0} role="region" aria-label={label}>
+          <div
+            dir="ltr"
+            tabIndex={0}
+            role="region"
+            aria-label={label}
+            // a phone shows a part of the slide: the side where reading starts
+            ref={(e) => {
+              if (e && document.dir === 'rtl') e.scrollLeft = e.scrollWidth;
+            }}
+          >
             <img
               src={`/media/${course.preview[at]}`}
               alt={t(`سلايد ${at + 1} من كورس ${name}`, `Slide ${at + 1} of the ${name} course`)}

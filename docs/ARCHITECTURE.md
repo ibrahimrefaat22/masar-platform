@@ -42,11 +42,15 @@ Cloudflare Worker ── static files of the app
 | Movement | CSS and the browser's View Transitions. No library added. Off when the person asks for reduced motion | Light, and the site still works in a browser without it |
 | Homework | The student homework file is the only download for instructors | Approved rule |
 | Answer keys | Opened from the lesson page. The presenting screen never receives their ids | Nothing to leak onto the projector |
+| Newest slides | While online, presenting first asks for the current version. Without an answer in 2.5 seconds it uses the slides on the device | Never old slides by mistake, and never a long wait |
 | Offline teaching | All slides of a lesson are stored in the browser before the "ready" mark, and removed on sign-out or when access ends | A lesson continues without internet |
 | Lesson display | `lessons.display` is `images` today. Another type can be added for one lesson | Animated lessons later, without touching the rest |
 | Unit exams and reviews | Rows of `app.lessons` with a `sort` of `exam` or `review`. A trigger accepts only the file kinds that suit each sort | They reuse versions, access rules and screens. Reviews are placed by their first lesson |
 | Online exam | A Google Form link on the lesson or the unit exam. Only Google Form addresses are accepted | The approved way for online students, with no exam engine to build |
 | Previous versions | Replacing a file adds a version. The last 3 are kept | Restore is possible, storage stays in the free limit |
+| 3D without stopping the page | A scene is drawn first when its materials are ready on the graphics card, and its shadows are prepared one kind in each frame (`src/scenes/kit.js`) | Drawing at once stopped scrolling for up to a second on a first visit |
+| Small changes by the owner | Order, visibility and account switches have their own routes and send only that value | An old tab cannot save old text over new |
+| Session that ends while working | An unsaved course waits in the tab's own storage, and signing in returns to the same page | Nothing typed is lost |
 | Local work | The same migrations run in PGlite, behind the same HTTP calls as Supabase | Access rules are tested without an account |
 
 ## Roles in stage 1

@@ -116,10 +116,10 @@ export function useMessage(course?: string) {
   const { t } = useLanguage();
   return course
     ? t(
-        `السلام عليكم، عايز أعرف تفاصيل كورس ${course}.`,
-        `Hello, I would like details about the ${course} course.`,
+        `السلام عليكم، ممكن أعرف تفاصيل كورس ${course}؟`,
+        `Hello, I would like details about this course: ${course}.`,
       )
-    : t('السلام عليكم، عايز أعرف الكورس المناسب.', 'Hello, I would like help choosing a course.');
+    : t('السلام عليكم، ممكن أعرف الكورس المناسب؟', 'Hello, I would like help choosing a course.');
 }
 
 /** Opens the academy's chat with the message already written. Nothing about the visitor is stored. */

@@ -96,9 +96,6 @@ svg.ic {
   [lang='en'] .seg button {
     font-size: 14px;
   }
-  [data-k='kid'] button {
-    padding: 0 22px;
-  }
 }
 @media (max-width: 1000px) {
   .float svg.ic {

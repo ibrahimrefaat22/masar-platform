@@ -49,6 +49,52 @@ export function stage(host, { shadow = true, signal }) {
     last = performance.now(),
     elapsed = 0;
   // real drawing time of one frame, so a busy browser alone does not lower the quality
+  // The first drawing waits until the graphics card has prepared every material by itself.
+  // Drawing at once would stop the page, and its scrolling, for up to a second on a first visit.
+  let preparing = null,
+    asked = 0,
+    casters = null;
+  const away = new THREE.PerspectiveCamera();
+  away.position.y = 1e5;
+  away.rotation.x = Math.PI / 2;
+  const prepared = (now) => {
+    if (!preparing) {
+      s.tick?.(0, elapsed);
+      preparing = r.compile(scene, cam);
+      asked = now;
+    }
+    preparing.forEach((m) => {
+      const program = r.properties.get(m).currentProgram;
+      if (!program || program.isReady()) preparing.delete(m);
+    });
+    if (preparing.size && now - asked < 5000) return false;
+    return !r.shadowMap.enabled || shadowsPrepared();
+  };
+  // Materials of the shadows cannot be prepared aside, so each frame draws the shadow of one new kind of object
+  const shadowsPrepared = () => {
+    if (!casters) {
+      const kinds = new Map();
+      scene.traverse((o) => {
+        if (!o.isMesh || !o.castShadow) return;
+        const m = [o.material].flat()[0],
+          kind = [m.side, m.shadowSide, m.alphaTest, !!m.map, o.isInstancedMesh, o.isSkinnedMesh].join();
+        if (!kinds.has(kind)) kinds.set(kind, o);
+      });
+      casters = [...kinds.values()];
+    }
+    const one = casters.pop();
+    if (!one) return true;
+    const others = [];
+    scene.traverse((o) => {
+      if (o.isMesh && o.castShadow && o !== one) others.push(o);
+    });
+    others.forEach((o) => (o.castShadow = false));
+    r.shadowMap.needsUpdate = true;
+    r.render(scene, away);
+    others.forEach((o) => (o.castShadow = true));
+    return false;
+  };
+  let ready = false;
   const px = new Uint8Array(4),
     gl = r.getContext(),
     cost = () => {
@@ -63,6 +109,7 @@ export function stage(host, { shadow = true, signal }) {
       raw = (now - last) / 1000,
       dt = Math.min(raw, 0.05);
     last = now;
+    if (!ready && !(ready = prepared(now))) return;
     elapsed += raw;
     if (!seen || document.hidden) {
       slow = count = 0;

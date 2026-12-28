@@ -5,7 +5,7 @@ import { lazy, Suspense } from 'react';
 import { createRoot } from 'react-dom/client';
 import { createBrowserRouter, RouterProvider } from 'react-router';
 import { Broken } from './Broken.tsx';
-import { LanguageProvider } from './i18n.tsx';
+import { LanguageProvider, useLanguage } from './i18n.tsx';
 import { CoursePage } from './site/CoursePage.tsx';
 import { Home } from './site/Home.tsx';
 import {
@@ -28,6 +28,17 @@ addEventListener('vite:preloadError', (e) => {
   location.reload();
 });
 
+/** While the staff part downloads. */
+function Coming() {
+  const { t } = useLanguage();
+  return (
+    <main className="app">
+      <p className="wrap lone" role="status">
+        {t('لحظة واحدة…', 'One moment…')}
+      </p>
+    </main>
+  );
+}
 const Staff = lazy(() => import('./staff/Staff.tsx'));
 const STAFF = [
   '/sign-in',
@@ -58,7 +69,7 @@ const router = createBrowserRouter([
   },
   {
     element: (
-      <Suspense>
+      <Suspense fallback={<Coming />}>
         <Staff />
       </Suspense>
     ),
